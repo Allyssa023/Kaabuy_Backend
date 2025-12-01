@@ -1,10 +1,10 @@
 package com.kaabuydev.kaabuy.Services;
+
 import com.kaabuydev.kaabuy.DTO.Authentication.LoginRequest;
 import com.kaabuydev.kaabuy.DTO.Authentication.LoginResponse;
-import com.yourcompany.inventorypos.dto.RegisterRequest;
-import com.yourcompany.inventorypos.entity.Staff;
-import com.yourcompany.inventorypos.repository.StaffRepository;
-import com.yourcompany.inventorypos.util.JwtUtil;
+import com.kaabuydev.kaabuy.DTO.Authentication.RegisterRequest;
+import com.kaabuydev.kaabuy.Models.Staff;
+import com.kaabuydev.kaabuy.Repositories.StaffRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -16,27 +16,24 @@ public class AuthService {
 
     private final StaffRepository staffRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil;
+    private final JwtTokenService jwtTokenService;
     private final AuthenticationManager authenticationManager;
 
-    // Constructor for dependency injection
     public AuthService(StaffRepository staffRepository,
                        PasswordEncoder passwordEncoder,
-                       JwtUtil jwtUtil,
+                       JwtTokenService jwtTokenService,
                        AuthenticationManager authenticationManager) {
         this.staffRepository = staffRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtUtil = jwtUtil;
+        this.jwtTokenService = jwtTokenService;
         this.authenticationManager = authenticationManager;
     }
 
     public Staff register(RegisterRequest request) {
-        // Check if username exists
         if (staffRepository.existsByUsername(request.getUsername())) {
             throw new RuntimeException("Username already exists");
         }
 
-        // Create new staff
         Staff staff = new Staff();
         staff.setUsername(request.getUsername());
         staff.setPassword(passwordEncoder.encode(request.getPassword()));
@@ -48,7 +45,6 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
-        // Authenticate
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getUsername(),
@@ -56,12 +52,10 @@ public class AuthService {
                 )
         );
 
-        // Get staff details
         Staff staff = staffRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Generate JWT token
-        String token = jwtUtil.generateToken(staff.getUsername(), staff.getRole());
+        String token = jwtTokenService.generateToken(authentication);
 
         return new LoginResponse(
                 token,
