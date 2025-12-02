@@ -21,21 +21,16 @@ public class RegisterRequest {
     @Size(max = 100, message = "Last name must not exceed 100 characters")
     private String lastName;
 
-    @NotBlank(message = "Role is required")
-    @Size(max = 50, message = "Role must not exceed 50 characters")
-    private String role;
-
     // No-args constructor
     public RegisterRequest() {}
 
     // All-args constructor
     public RegisterRequest(String username, String password, String firstName,
-                          String lastName, String role) {
+                          String lastName) {
         this.username = username;
         this.password = password;
         this.firstName = firstName;
         this.lastName = lastName;
-        this.role = role;
     }
 
     // Getters and Setters
@@ -69,13 +64,5 @@ public class RegisterRequest {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
-    }
-
-    public String getRole() {
-        return role;
-    }
-
-    public void setRole(String role) {
-        this.role = role;
     }
 }
