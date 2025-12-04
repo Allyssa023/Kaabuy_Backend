@@ -6,16 +6,18 @@ public class StaffResponse {
     private String username;
     private String firstName;
     private String lastName;
+    private String storeName;
     private String role;
 
     public StaffResponse() {}
 
     public StaffResponse(Integer staffId, String username, String firstName,
-                        String lastName, String role) {
+                        String lastName, String storeName, String role) {
         this.staffId = staffId;
         this.username = username;
         this.firstName = firstName;
         this.lastName = lastName;
+        this.storeName = storeName;
         this.role = role;
     }
 
@@ -49,6 +51,14 @@ public class StaffResponse {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    public String getStoreName() {
+        return storeName;
+    }
+
+    public void setStoreName(String storeName) {
+        this.storeName = storeName;
     }
 
     public String getRole() {

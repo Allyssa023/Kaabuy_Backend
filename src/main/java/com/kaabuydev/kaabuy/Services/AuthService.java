@@ -39,6 +39,7 @@ public class AuthService {
         staff.setPassword(passwordEncoder.encode(request.getPassword()));
         staff.setFirstName(request.getFirstName());
         staff.setLastName(request.getLastName());
+        staff.setStoreName(request.getStoreName());
         // Automatically set role to OWNER for all registrations
         staff.setRole("OWNER");
 
@@ -64,6 +65,7 @@ public class AuthService {
                 staff.getUsername(),
                 staff.getFirstName(),
                 staff.getLastName(),
+                staff.getStoreName(),
                 staff.getRole()
         );
     }

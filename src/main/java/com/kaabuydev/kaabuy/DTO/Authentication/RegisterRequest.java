@@ -21,16 +21,21 @@ public class RegisterRequest {
     @Size(max = 100, message = "Last name must not exceed 100 characters")
     private String lastName;
 
+    @NotBlank(message = "Store name is required")
+    @Size(max = 200, message = "Store name must not exceed 200 characters")
+    private String storeName;
+
     // No-args constructor
     public RegisterRequest() {}
 
     // All-args constructor
     public RegisterRequest(String username, String password, String firstName,
-                          String lastName) {
+                          String lastName, String storeName) {
         this.username = username;
         this.password = password;
         this.firstName = firstName;
         this.lastName = lastName;
+        this.storeName = storeName;
     }
 
     // Getters and Setters
@@ -64,5 +69,13 @@ public class RegisterRequest {
 
     public void setLastName(String lastName) {
         this.lastName = lastName;
+    }
+
+    public String getStoreName() {
+        return storeName;
+    }
+
+    public void setStoreName(String storeName) {
+        this.storeName = storeName;
     }
 }

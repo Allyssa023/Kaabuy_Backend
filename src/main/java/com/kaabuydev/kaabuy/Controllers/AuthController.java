@@ -34,6 +34,7 @@ public class AuthController {
                     staff.getUsername(),
                     staff.getFirstName(),
                     staff.getLastName(),
+                    staff.getStoreName(),
                     staff.getRole()
             );
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
