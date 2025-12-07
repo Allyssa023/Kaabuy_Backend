@@ -2,10 +2,12 @@ package com.kaabuydev.kaabuy.Models;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Entity
 @Table(name = "suppliers")
 public class Supplier {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer supplierId;
@@ -30,9 +32,11 @@ public class Supplier {
     @Column(columnDefinition = "BOOLEAN DEFAULT false")
     private Boolean isPreferred = false;
 
-    // Constructors
-    public Supplier() {
-    }
+    // Supplier (1) - restocks - StockRecord (many)
+    @OneToMany(mappedBy = "supplier", fetch = FetchType.LAZY)
+    private List<StockRecord> stockRecords;
+
+    public Supplier() {}
 
     public Supplier(Integer supplierId, String supplierName, String contactPerson,
                     String contactNumber, String address, LocalDateTime lastOrderDate,
@@ -47,7 +51,6 @@ public class Supplier {
         this.isPreferred = isPreferred;
     }
 
-    // Getters and Setters
     public Integer getSupplierId() {
         return supplierId;
     }
@@ -110,5 +113,13 @@ public class Supplier {
 
     public void setIsPreferred(Boolean isPreferred) {
         this.isPreferred = isPreferred;
+    }
+
+    public List<StockRecord> getStockRecords() {
+        return stockRecords;
+    }
+
+    public void setStockRecords(List<StockRecord> stockRecords) {
+        this.stockRecords = stockRecords;
     }
 }

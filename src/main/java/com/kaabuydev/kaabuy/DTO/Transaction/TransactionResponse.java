@@ -1,4 +1,85 @@
 package com.kaabuydev.kaabuy.DTO.Transaction;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
 public class TransactionResponse {
+
+    private Integer transactionId;
+    private LocalDateTime transactionDate;
+    private BigDecimal amount;
+    private String paymentMethod;
+    private Integer orderId;
+    private Integer customerId;
+    private String customerName;
+
+    public TransactionResponse() {}
+
+    public TransactionResponse(Integer transactionId, LocalDateTime transactionDate,
+                              BigDecimal amount, String paymentMethod,
+                              Integer orderId, Integer customerId, String customerName) {
+        this.transactionId = transactionId;
+        this.transactionDate = transactionDate;
+        this.amount = amount;
+        this.paymentMethod = paymentMethod;
+        this.orderId = orderId;
+        this.customerId = customerId;
+        this.customerName = customerName;
+    }
+
+    public Integer getTransactionId() {
+        return transactionId;
+    }
+
+    public void setTransactionId(Integer transactionId) {
+        this.transactionId = transactionId;
+    }
+
+    public LocalDateTime getTransactionDate() {
+        return transactionDate;
+    }
+
+    public void setTransactionDate(LocalDateTime transactionDate) {
+        this.transactionDate = transactionDate;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public Integer getOrderId() {
+        return orderId;
+    }
+
+    public void setOrderId(Integer orderId) {
+        this.orderId = orderId;
+    }
+
+    public Integer getCustomerId() {
+        return customerId;
+    }
+
+    public void setCustomerId(Integer customerId) {
+        this.customerId = customerId;
+    }
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
 }

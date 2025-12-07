@@ -1,6 +1,7 @@
 package com.kaabuydev.kaabuy.Models;
 
 import jakarta.persistence.*;
+import java.util.List;
 
 @Entity
 @Table(name = "staff")
@@ -14,7 +15,7 @@ public class Staff {
     private String username;
 
     @Column(nullable = false, length = 255)
-    private String password;  // Will be hashed with BCrypt
+    private String password;
 
     @Column(nullable = false, length = 100)
     private String firstName;
@@ -26,12 +27,14 @@ public class Staff {
     private String storeName;
 
     @Column(nullable = false, length = 50)
-    private String role;  // e.g., "ADMIN", "CASHIER", "MANAGER"
+    private String role;
 
-    // No-args constructor (required by JPA)
+    // Staff (1) - processes - Order (many)
+    @OneToMany(mappedBy = "staff", fetch = FetchType.LAZY)
+    private List<Order> orders;
+
     public Staff() {}
 
-    // All-args constructor
     public Staff(Integer staffId, String username, String password,
                  String firstName, String lastName, String storeName, String role) {
         this.staffId = staffId;
@@ -43,25 +46,67 @@ public class Staff {
         this.role = role;
     }
 
-    // Getters & Setters
-    public Integer getStaffId() { return staffId; }
-    public void setStaffId(Integer staffId) { this.staffId = staffId; }
+    public Integer getStaffId() {
+        return staffId;
+    }
 
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
+    public void setStaffId(Integer staffId) {
+        this.staffId = staffId;
+    }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public String getUsername() {
+        return username;
+    }
 
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public void setUsername(String username) {
+        this.username = username;
+    }
 
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
+    public String getPassword() {
+        return password;
+    }
 
-    public String getStoreName() { return storeName; }
-    public void setStoreName(String storeName) { this.storeName = storeName; }
+    public void setPassword(String password) {
+        this.password = password;
+    }
 
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public String getStoreName() {
+        return storeName;
+    }
+
+    public void setStoreName(String storeName) {
+        this.storeName = storeName;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
+    }
+
+    public List<Order> getOrders() {
+        return orders;
+    }
+
+    public void setOrders(List<Order> orders) {
+        this.orders = orders;
+    }
 }
