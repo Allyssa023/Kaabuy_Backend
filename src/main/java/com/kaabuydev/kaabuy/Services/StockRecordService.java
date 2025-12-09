@@ -62,8 +62,11 @@ public class StockRecordService {
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
 
-        Supplier supplier = supplierRepository.findById(request.getSupplierId())
-                .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+        Supplier supplier = null;
+        if (request.getSupplierId() != null) {
+            supplier = supplierRepository.findById(request.getSupplierId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+        }
 
         StockRecord stockRecord = new StockRecord();
         stockRecord.setStockQuantity(request.getStockQuantity());
@@ -99,10 +102,17 @@ public class StockRecordService {
         }
 
         // Update supplier if changed
-        if (!stockRecord.getSupplier().getSupplierId().equals(request.getSupplierId())) {
-            Supplier supplier = supplierRepository.findById(request.getSupplierId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
-            stockRecord.setSupplier(supplier);
+        Integer currentSupplierId = stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierId() : null;
+        Integer newSupplierId = request.getSupplierId();
+
+        if (newSupplierId != null) {
+            if (!newSupplierId.equals(currentSupplierId)) {
+                Supplier supplier = supplierRepository.findById(newSupplierId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + newSupplierId));
+                stockRecord.setSupplier(supplier);
+            }
+        } else {
+            stockRecord.setSupplier(null);
         }
 
         stockRecord.setStockQuantity(request.getStockQuantity());
@@ -179,8 +189,8 @@ public class StockRecordService {
                 stockRecord.getRecordType(),
                 stockRecord.getDeliveryDate(),
                 stockRecord.getPriceSupplier(),
-                stockRecord.getSupplier().getSupplierId(),
-                stockRecord.getSupplier().getSupplierName(),
+                stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierId() : null,
+                stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierName() : null,
                 stockRecord.getProduct().getProductId(),
                 stockRecord.getProduct().getProductName()
         );

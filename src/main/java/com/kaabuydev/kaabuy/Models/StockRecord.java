@@ -26,7 +26,7 @@ public class StockRecord {
 
     // Supplier (1) - restocks - StockRecord (many)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "supplier_id", nullable = false)
+    @JoinColumn(name = "supplier_id", nullable = true)
     private Supplier supplier;
 
     // StockRecord (many) - has - Product (1)
