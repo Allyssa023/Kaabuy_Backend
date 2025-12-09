@@ -1,13 +1,24 @@
 package com.kaabuydev.kaabuy.Services;
 
+import com.kaabuydev.kaabuy.DTO.Transaction.TransactionRequest;
 import com.kaabuydev.kaabuy.DTO.Transaction.TransactionResponse;
 import com.kaabuydev.kaabuy.Exceptions.ResourceNotFoundException;
+import com.kaabuydev.kaabuy.Models.Customer;
+import com.kaabuydev.kaabuy.Models.Order;
 import com.kaabuydev.kaabuy.Models.Transaction;
+import com.kaabuydev.kaabuy.Repositories.CustomerRepository;
+import com.kaabuydev.kaabuy.Repositories.OrderRepository;
 import com.kaabuydev.kaabuy.Repositories.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -15,9 +26,43 @@ import java.util.stream.Collectors;
 public class TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final CustomerRepository customerRepository;
+    private final OrderRepository orderRepository;
 
-    public TransactionService(TransactionRepository transactionRepository) {
+    public TransactionService(TransactionRepository transactionRepository,
+                              CustomerRepository customerRepository,
+                              OrderRepository orderRepository) {
         this.transactionRepository = transactionRepository;
+        this.customerRepository = customerRepository;
+        this.orderRepository = orderRepository;
+    }
+
+    // Create a new transaction
+    public TransactionResponse createTransaction(TransactionRequest request) {
+        Transaction transaction = new Transaction();
+        transaction.setAmount(request.getAmount());
+        transaction.setPaymentMethod(request.getPaymentMethod());
+
+        if (request.getTransactionDate() != null) {
+            transaction.setTransactionDate(request.getTransactionDate());
+        }
+
+        // Set customer if provided (for UTANG transactions)
+        if (request.getCustomerId() != null) {
+            Customer customer = customerRepository.findById(request.getCustomerId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", request.getCustomerId()));
+            transaction.setCustomer(customer);
+        }
+
+        // Set order if provided
+        if (request.getOrderId() != null) {
+            Order order = orderRepository.findById(request.getOrderId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", request.getOrderId()));
+            transaction.setOrder(order);
+        }
+
+        Transaction savedTransaction = transactionRepository.save(transaction);
+        return mapToResponse(savedTransaction);
     }
 
     // Get all transactions (ordered by date descending)
@@ -41,6 +86,76 @@ public class TransactionService {
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
+    }
+
+    // Filter by date range
+    public List<TransactionResponse> getByDateRange(LocalDate startDate, LocalDate endDate) {
+        LocalDateTime start = startDate.atStartOfDay();
+        LocalDateTime end = endDate.atTime(LocalTime.MAX);
+        return transactionRepository.findByDateRange(start, end)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Filter by payment method
+    public List<TransactionResponse> getByPaymentMethod(String paymentMethod) {
+        return transactionRepository.findByPaymentMethodIgnoreCaseOrderByTransactionDateDesc(paymentMethod)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Filter by customer ID
+    public List<TransactionResponse> getByCustomerId(Integer customerId) {
+        return transactionRepository.findByCustomer_CustomerIdOrderByTransactionDateDesc(customerId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Filter by order ID
+    public List<TransactionResponse> getByOrderId(Integer orderId) {
+        return transactionRepository.findByOrder_OrderIdOrderByTransactionDateDesc(orderId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Get today's transactions
+    public List<TransactionResponse> getTodayTransactions() {
+        return transactionRepository.findTodayTransactions()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Get all payment methods
+    public List<String> getPaymentMethods() {
+        return transactionRepository.findDistinctPaymentMethods();
+    }
+
+    // Get transaction summary
+    public Map<String, Object> getTransactionSummary() {
+        List<Transaction> allTransactions = transactionRepository.findAll();
+        List<Transaction> todayTransactions = transactionRepository.findTodayTransactions();
+
+        BigDecimal totalAmount = allTransactions.stream()
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal todayAmount = todayTransactions.stream()
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("totalTransactions", allTransactions.size());
+        summary.put("totalAmount", totalAmount);
+        summary.put("todayTransactions", todayTransactions.size());
+        summary.put("todayAmount", todayAmount);
+        summary.put("paymentMethods", transactionRepository.findDistinctPaymentMethods());
+
+        return summary;
     }
 
     // Helper method to map entity to response

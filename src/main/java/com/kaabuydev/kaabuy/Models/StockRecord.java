@@ -10,104 +10,92 @@ public class StockRecord {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Integer stockRecordId;
+    private Integer recordId;
 
     @Column(nullable = false)
-    private LocalDateTime restockDate;
+    private Integer stockQuantity;
+
+    @Column(nullable = false, length = 50)
+    private String recordType;
 
     @Column(nullable = false)
-    private Integer quantity;
+    private LocalDateTime deliveryDate;
 
     @Column(precision = 12, scale = 2)
-    private BigDecimal unitCost;
-
-    @Column(precision = 12, scale = 2)
-    private BigDecimal totalCost;
-
-    @Column(columnDefinition = "TEXT")
-    private String notes;
+    private BigDecimal priceSupplier;
 
     // Supplier (1) - restocks - StockRecord (many)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "supplier_id", nullable = false)
     private Supplier supplier;
 
-    // StockRecord (1) - has - Product (1)
+    // StockRecord (many) - has - Product (1)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
     @PrePersist
     protected void onCreate() {
-        if (restockDate == null) {
-            restockDate = LocalDateTime.now();
+        if (deliveryDate == null) {
+            deliveryDate = LocalDateTime.now();
         }
-        if (unitCost != null && quantity != null) {
-            totalCost = unitCost.multiply(BigDecimal.valueOf(quantity));
+        if (recordType == null) {
+            recordType = "RESTOCK";
         }
     }
 
     public StockRecord() {}
 
-    public StockRecord(Integer stockRecordId, LocalDateTime restockDate, Integer quantity,
-                      BigDecimal unitCost, BigDecimal totalCost, String notes,
+    public StockRecord(Integer recordId, Integer stockQuantity, String recordType,
+                      LocalDateTime deliveryDate, BigDecimal priceSupplier,
                       Supplier supplier, Product product) {
-        this.stockRecordId = stockRecordId;
-        this.restockDate = restockDate;
-        this.quantity = quantity;
-        this.unitCost = unitCost;
-        this.totalCost = totalCost;
-        this.notes = notes;
+        this.recordId = recordId;
+        this.stockQuantity = stockQuantity;
+        this.recordType = recordType;
+        this.deliveryDate = deliveryDate;
+        this.priceSupplier = priceSupplier;
         this.supplier = supplier;
         this.product = product;
     }
 
-    public Integer getStockRecordId() {
-        return stockRecordId;
+    public Integer getRecordId() {
+        return recordId;
     }
 
-    public void setStockRecordId(Integer stockRecordId) {
-        this.stockRecordId = stockRecordId;
+    public void setRecordId(Integer recordId) {
+        this.recordId = recordId;
     }
 
-    public LocalDateTime getRestockDate() {
-        return restockDate;
+    public Integer getStockQuantity() {
+        return stockQuantity;
     }
 
-    public void setRestockDate(LocalDateTime restockDate) {
-        this.restockDate = restockDate;
+    public void setStockQuantity(Integer stockQuantity) {
+        this.stockQuantity = stockQuantity;
     }
 
-    public Integer getQuantity() {
-        return quantity;
+    public String getRecordType() {
+        return recordType;
     }
 
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
+    public void setRecordType(String recordType) {
+        this.recordType = recordType;
     }
 
-    public BigDecimal getUnitCost() {
-        return unitCost;
+    public LocalDateTime getDeliveryDate() {
+        return deliveryDate;
     }
 
-    public void setUnitCost(BigDecimal unitCost) {
-        this.unitCost = unitCost;
+    public void setDeliveryDate(LocalDateTime deliveryDate) {
+        this.deliveryDate = deliveryDate;
     }
 
-    public BigDecimal getTotalCost() {
-        return totalCost;
+    public BigDecimal getPriceSupplier() {
+        return priceSupplier;
     }
 
-    public void setTotalCost(BigDecimal totalCost) {
-        this.totalCost = totalCost;
-    }
-
-    public String getNotes() {
-        return notes;
-    }
-
-    public void setNotes(String notes) {
-        this.notes = notes;
+    public void setPriceSupplier(BigDecimal priceSupplier) {
+        this.priceSupplier = priceSupplier;
     }
 
     public Supplier getSupplier() {

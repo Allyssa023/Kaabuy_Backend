@@ -1,4 +1,48 @@
 package com.kaabuydev.kaabuy.Controllers;
 
+import com.kaabuydev.kaabuy.DTO.Dashboard.DashboardStats;
+import com.kaabuydev.kaabuy.Services.DashboardService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/dashboard")
+@CrossOrigin(origins = "*")
 public class DashboardController {
+
+    private final DashboardService dashboardService;
+
+    public DashboardController(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
+    }
+
+    // Get complete dashboard statistics
+    @GetMapping
+    public ResponseEntity<DashboardStats> getDashboardStats() {
+        DashboardStats stats = dashboardService.getDashboardStats();
+        return ResponseEntity.ok(stats);
+    }
+
+    // Get sales summary only
+    @GetMapping("/sales")
+    public ResponseEntity<Map<String, Object>> getSalesSummary() {
+        Map<String, Object> summary = dashboardService.getSalesSummary();
+        return ResponseEntity.ok(summary);
+    }
+
+    // Get inventory alerts (low stock, out of stock)
+    @GetMapping("/inventory-alerts")
+    public ResponseEntity<Map<String, Object>> getInventoryAlerts() {
+        Map<String, Object> alerts = dashboardService.getInventoryAlerts();
+        return ResponseEntity.ok(alerts);
+    }
+
+    // Get utang (credit) summary
+    @GetMapping("/utang")
+    public ResponseEntity<Map<String, Object>> getUtangSummary() {
+        Map<String, Object> summary = dashboardService.getUtangSummary();
+        return ResponseEntity.ok(summary);
+    }
 }

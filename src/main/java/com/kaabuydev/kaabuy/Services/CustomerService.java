@@ -1,4 +1,189 @@
 package com.kaabuydev.kaabuy.Services;
 
+import com.kaabuydev.kaabuy.DTO.Customer.CustomerRequest;
+import com.kaabuydev.kaabuy.DTO.Customer.CustomerResponse;
+import com.kaabuydev.kaabuy.Exceptions.ResourceNotFoundException;
+import com.kaabuydev.kaabuy.Models.Customer;
+import com.kaabuydev.kaabuy.Models.Transaction;
+import com.kaabuydev.kaabuy.Repositories.CustomerRepository;
+import com.kaabuydev.kaabuy.Repositories.TransactionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Service
+@Transactional
 public class CustomerService {
+
+    private final CustomerRepository customerRepository;
+    private final TransactionRepository transactionRepository;
+
+    public CustomerService(CustomerRepository customerRepository, TransactionRepository transactionRepository) {
+        this.customerRepository = customerRepository;
+        this.transactionRepository = transactionRepository;
+    }
+
+    // Create a new customer (only when they have utang)
+    public CustomerResponse createCustomer(CustomerRequest request) {
+        Customer customer = new Customer();
+        mapRequestToCustomer(request, customer);
+
+        Customer savedCustomer = customerRepository.save(customer);
+        return mapToResponse(savedCustomer);
+    }
+
+    // Get all customers
+    public List<CustomerResponse> getAllCustomers() {
+        return customerRepository.findAll()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Get customer by ID
+    public CustomerResponse getCustomerById(Integer customerId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
+        return mapToResponse(customer);
+    }
+
+    // Update customer
+    public CustomerResponse updateCustomer(Integer customerId, CustomerRequest request) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
+
+        mapRequestToCustomer(request, customer);
+
+        Customer updatedCustomer = customerRepository.save(customer);
+        return mapToResponse(updatedCustomer);
+    }
+
+    // Delete customer
+    public void deleteCustomer(Integer customerId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
+        customerRepository.delete(customer);
+    }
+
+    // Search customers by name
+    public List<CustomerResponse> searchByName(String keyword) {
+        return customerRepository.findByCustomerNameContainingIgnoreCase(keyword)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Get customers with utang (credit)
+    public List<CustomerResponse> getCustomersWithUtang() {
+        return customerRepository.findCustomersWithUtang()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    // Get total utang for a specific customer
+    public BigDecimal getCustomerTotalUtang(Integer customerId) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
+        return calculateTotalUtang(customer);
+    }
+
+    // Record a payment (bayad) for a customer's utang
+    public Map<String, Object> recordPayment(Integer customerId, BigDecimal paymentAmount) {
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
+
+        // Get balance BEFORE this payment
+        BigDecimal balanceBeforePayment = calculateTotalUtang(customer);
+
+        if (paymentAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Payment amount must be greater than zero");
+        }
+
+        // Create a PAYMENT transaction (this will reduce the utang)
+        Transaction paymentTransaction = new Transaction();
+        paymentTransaction.setCustomer(customer);
+        paymentTransaction.setAmount(paymentAmount);
+        paymentTransaction.setPaymentMethod("PAYMENT");
+
+        transactionRepository.save(paymentTransaction);
+
+        // Calculate remaining balance AFTER this payment
+        BigDecimal remainingBalance = balanceBeforePayment.subtract(paymentAmount);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("customerId", customerId);
+        result.put("customerName", customer.getCustomerName());
+        result.put("paymentAmount", paymentAmount);
+        result.put("utangBeforePayment", balanceBeforePayment);
+        result.put("remainingUtang", remainingBalance);
+        result.put("message", remainingBalance.compareTo(BigDecimal.ZERO) <= 0 ? "Utang fully paid!" : "Payment recorded successfully");
+
+        return result;
+    }
+
+    // Get customer summary
+    public Map<String, Object> getCustomerSummary() {
+        List<Customer> allCustomers = customerRepository.findAll();
+        List<Customer> customersWithUtang = customerRepository.findCustomersWithUtang();
+
+        BigDecimal totalUtang = customersWithUtang.stream()
+                .map(this::calculateTotalUtang)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("totalCustomers", allCustomers.size());
+        summary.put("customersWithUtang", customersWithUtang.size());
+        summary.put("totalUtangAmount", totalUtang);
+
+        return summary;
+    }
+
+    // Helper method to calculate total utang for a customer
+    // UTANG/CREDIT adds to balance, PAYMENT subtracts from balance
+    private BigDecimal calculateTotalUtang(Customer customer) {
+        List<Transaction> transactions = transactionRepository.findByCustomer_CustomerIdOrderByTransactionDateDesc(customer.getCustomerId());
+
+        BigDecimal totalUtang = transactions.stream()
+                .filter(t -> "UTANG".equalsIgnoreCase(t.getPaymentMethod()) || "CREDIT".equalsIgnoreCase(t.getPaymentMethod()))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalPayments = transactions.stream()
+                .filter(t -> "PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        return totalUtang.subtract(totalPayments);
+    }
+
+    // Helper method to map request to customer entity
+    private void mapRequestToCustomer(CustomerRequest request, Customer customer) {
+        customer.setCustomerName(request.getCustomerName());
+        customer.setContactNumber(request.getContactNumber());
+        customer.setEmail(request.getEmail());
+        customer.setAddress(request.getAddress());
+    }
+
+    // Helper method to map customer entity to response
+    private CustomerResponse mapToResponse(Customer customer) {
+        BigDecimal totalUtang = calculateTotalUtang(customer);
+        List<Transaction> transactions = transactionRepository.findByCustomer_CustomerIdOrderByTransactionDateDesc(customer.getCustomerId());
+
+        return new CustomerResponse(
+                customer.getCustomerId(),
+                customer.getCustomerName(),
+                customer.getContactNumber(),
+                customer.getEmail(),
+                customer.getAddress(),
+                customer.getCreatedAt(),
+                totalUtang,
+                transactions.size()
+        );
+    }
 }

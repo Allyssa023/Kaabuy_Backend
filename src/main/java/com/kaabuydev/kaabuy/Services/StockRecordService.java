@@ -1,4 +1,188 @@
 package com.kaabuydev.kaabuy.Services;
 
+import com.kaabuydev.kaabuy.DTO.StockRecord.StockRecordRequest;
+import com.kaabuydev.kaabuy.DTO.StockRecord.StockRecordResponse;
+import com.kaabuydev.kaabuy.Exceptions.ResourceNotFoundException;
+import com.kaabuydev.kaabuy.Models.Product;
+import com.kaabuydev.kaabuy.Models.StockRecord;
+import com.kaabuydev.kaabuy.Models.Supplier;
+import com.kaabuydev.kaabuy.Repositories.ProductRepository;
+import com.kaabuydev.kaabuy.Repositories.StockRecordRepository;
+import com.kaabuydev.kaabuy.Repositories.SupplierRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
 public class StockRecordService {
+
+    private final StockRecordRepository stockRecordRepository;
+    private final ProductRepository productRepository;
+    private final SupplierRepository supplierRepository;
+
+    public StockRecordService(StockRecordRepository stockRecordRepository,
+                              ProductRepository productRepository,
+                              SupplierRepository supplierRepository) {
+        this.stockRecordRepository = stockRecordRepository;
+        this.productRepository = productRepository;
+        this.supplierRepository = supplierRepository;
+    }
+
+    public List<StockRecordResponse> getAllStockRecords() {
+        return stockRecordRepository.findAllByOrderByDeliveryDateDesc()
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public StockRecordResponse getStockRecordById(Integer id) {
+        StockRecord stockRecord = stockRecordRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock record not found with id: " + id));
+        return mapToResponse(stockRecord);
+    }
+
+    public List<StockRecordResponse> getStockRecordsByProduct(Integer productId) {
+        return stockRecordRepository.findByProduct_ProductId(productId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    public List<StockRecordResponse> getStockRecordsBySupplier(Integer supplierId) {
+        return stockRecordRepository.findBySupplier_SupplierId(supplierId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public StockRecordResponse createStockRecord(StockRecordRequest request) {
+        Product product = productRepository.findById(request.getProductId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
+
+        Supplier supplier = supplierRepository.findById(request.getSupplierId())
+                .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+
+        StockRecord stockRecord = new StockRecord();
+        stockRecord.setStockQuantity(request.getStockQuantity());
+        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RESTOCK");
+        stockRecord.setDeliveryDate(request.getDeliveryDate());
+        stockRecord.setPriceSupplier(request.getPriceSupplier());
+        stockRecord.setProduct(product);
+        stockRecord.setSupplier(supplier);
+
+        // Update product stock based on record type
+        updateProductStock(product, request.getRecordType(), request.getStockQuantity());
+
+        StockRecord saved = stockRecordRepository.save(stockRecord);
+        return mapToResponse(saved);
+    }
+
+    @Transactional
+    public StockRecordResponse updateStockRecord(Integer id, StockRecordRequest request) {
+        StockRecord stockRecord = stockRecordRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock record not found with id: " + id));
+
+        Product product = stockRecord.getProduct();
+
+        // Revert old stock change
+        revertProductStock(product, stockRecord.getRecordType(), stockRecord.getStockQuantity());
+
+        // Update with new product if changed
+        if (!stockRecord.getProduct().getProductId().equals(request.getProductId())) {
+            productRepository.save(product); // Save reverted stock
+            product = productRepository.findById(request.getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
+            stockRecord.setProduct(product);
+        }
+
+        // Update supplier if changed
+        if (!stockRecord.getSupplier().getSupplierId().equals(request.getSupplierId())) {
+            Supplier supplier = supplierRepository.findById(request.getSupplierId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+            stockRecord.setSupplier(supplier);
+        }
+
+        stockRecord.setStockQuantity(request.getStockQuantity());
+        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RESTOCK");
+        stockRecord.setDeliveryDate(request.getDeliveryDate());
+        stockRecord.setPriceSupplier(request.getPriceSupplier());
+
+        // Apply new stock change
+        updateProductStock(product, request.getRecordType(), request.getStockQuantity());
+
+        StockRecord saved = stockRecordRepository.save(stockRecord);
+        return mapToResponse(saved);
+    }
+
+    @Transactional
+    public void deleteStockRecord(Integer id) {
+        StockRecord stockRecord = stockRecordRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stock record not found with id: " + id));
+
+        Product product = stockRecord.getProduct();
+
+        // Revert the stock change before deleting
+        revertProductStock(product, stockRecord.getRecordType(), stockRecord.getStockQuantity());
+        productRepository.save(product);
+
+        stockRecordRepository.delete(stockRecord);
+    }
+
+    private void updateProductStock(Product product, String recordType, Integer quantity) {
+        int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
+
+        switch (recordType != null ? recordType.toUpperCase() : "RESTOCK") {
+            case "RESTOCK":
+            case "ADJUSTMENT":
+                product.setCurrentStock(currentStock + quantity);
+                break;
+            case "RETURN":
+            case "DAMAGED":
+                product.setCurrentStock(currentStock - quantity);
+                break;
+            default:
+                product.setCurrentStock(currentStock + quantity);
+        }
+
+        // Update low stock flag
+        product.setIsLowStock(product.getCurrentStock() <= product.getReorderLevel());
+        productRepository.save(product);
+    }
+
+    private void revertProductStock(Product product, String recordType, Integer quantity) {
+        int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
+
+        switch (recordType != null ? recordType.toUpperCase() : "RESTOCK") {
+            case "RESTOCK":
+            case "ADJUSTMENT":
+                product.setCurrentStock(currentStock - quantity);
+                break;
+            case "RETURN":
+            case "DAMAGED":
+                product.setCurrentStock(currentStock + quantity);
+                break;
+            default:
+                product.setCurrentStock(currentStock - quantity);
+        }
+
+        // Update low stock flag
+        product.setIsLowStock(product.getCurrentStock() <= product.getReorderLevel());
+    }
+
+    private StockRecordResponse mapToResponse(StockRecord stockRecord) {
+        return new StockRecordResponse(
+                stockRecord.getRecordId(),
+                stockRecord.getStockQuantity(),
+                stockRecord.getRecordType(),
+                stockRecord.getDeliveryDate(),
+                stockRecord.getPriceSupplier(),
+                stockRecord.getSupplier().getSupplierId(),
+                stockRecord.getSupplier().getSupplierName(),
+                stockRecord.getProduct().getProductId(),
+                stockRecord.getProduct().getProductName()
+        );
+    }
 }

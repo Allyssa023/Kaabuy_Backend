@@ -25,4 +25,22 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     // Get all orders ordered by date descending
     List<Order> findAllByOrderByOrderDateDesc();
+
+    // Find by staff ID
+    List<Order> findByStaff_StaffIdOrderByOrderDateDesc(Integer staffId);
+
+    // Find today's orders
+    @Query("SELECT o FROM Order o WHERE DATE(o.orderDate) = CURRENT_DATE ORDER BY o.orderDate DESC")
+    List<Order> findTodayOrders();
+
+    // Count today's orders
+    @Query("SELECT COUNT(o) FROM Order o WHERE DATE(o.orderDate) = CURRENT_DATE")
+    Long countTodayOrders();
+
+    // Count orders by status
+    Long countByStatus(String status);
+
+    // Find orders within date range for sales calculation
+    @Query("SELECT o FROM Order o WHERE o.orderDate >= :startDate AND o.status = 'COMPLETED'")
+    List<Order> findCompletedOrdersSince(@Param("startDate") LocalDateTime startDate);
 }
