@@ -173,6 +173,19 @@ public class ProductController {
         return ResponseEntity.ok(summary);
     }
 
+    // Refill display stock manually
+    @PostMapping("/{productId}/refill-display")
+    public ResponseEntity<?> refillDisplayStock(@PathVariable Integer productId) {
+        try {
+            ProductResponse response = productService.manualRefillDisplayStock(productId);
+            return ResponseEntity.ok(response);
+        } catch (ResourceNotFoundException e) {
+            return buildErrorResponse(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (RuntimeException e) {
+            return buildErrorResponse(e.getMessage(), HttpStatus.BAD_REQUEST);
+        }
+    }
+
     // Helper method to build error response
     private ResponseEntity<Map<String, String>> buildErrorResponse(String message, HttpStatus status) {
         Map<String, String> error = new HashMap<>();

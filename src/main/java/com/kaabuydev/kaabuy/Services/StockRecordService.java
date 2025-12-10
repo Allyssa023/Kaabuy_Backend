@@ -31,7 +31,7 @@ public class StockRecordService {
     }
 
     public List<StockRecordResponse> getAllStockRecords() {
-        return stockRecordRepository.findAllByOrderByDeliveryDateDesc()
+        return stockRecordRepository.findAllByOrderByDeliveryDateDescRecordIdDesc()
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -144,14 +144,27 @@ public class StockRecordService {
     private void updateProductStock(Product product, String recordType, Integer quantity) {
         int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
 
-        switch (recordType != null ? recordType.toUpperCase() : "RESTOCK") {
+        switch (recordType != null ? recordType.toUpperCase() : "IN") {
+            case "IN":
             case "RESTOCK":
-            case "ADJUSTMENT":
                 product.setCurrentStock(currentStock + quantity);
                 break;
+            case "OUT":
             case "RETURN":
             case "DAMAGED":
-                product.setCurrentStock(currentStock - quantity);
+                int newStock = currentStock - quantity;
+                if (newStock < 0) {
+                    throw new IllegalArgumentException("Insufficient stock. Current stock: " + currentStock + ", requested: " + quantity);
+                }
+                product.setCurrentStock(newStock);
+                break;
+            case "ADJUSTMENT":
+                // For adjustment, quantity can be positive (add) or negative (subtract)
+                int adjustedStock = currentStock + quantity;
+                if (adjustedStock < 0) {
+                    throw new IllegalArgumentException("Adjustment would result in negative stock. Current stock: " + currentStock + ", adjustment: " + quantity);
+                }
+                product.setCurrentStock(adjustedStock);
                 break;
             default:
                 product.setCurrentStock(currentStock + quantity);
@@ -165,14 +178,19 @@ public class StockRecordService {
     private void revertProductStock(Product product, String recordType, Integer quantity) {
         int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
 
-        switch (recordType != null ? recordType.toUpperCase() : "RESTOCK") {
+        switch (recordType != null ? recordType.toUpperCase() : "IN") {
+            case "IN":
             case "RESTOCK":
-            case "ADJUSTMENT":
                 product.setCurrentStock(currentStock - quantity);
                 break;
+            case "OUT":
             case "RETURN":
             case "DAMAGED":
                 product.setCurrentStock(currentStock + quantity);
+                break;
+            case "ADJUSTMENT":
+                // For adjustment, revert by subtracting the quantity
+                product.setCurrentStock(currentStock - quantity);
                 break;
             default:
                 product.setCurrentStock(currentStock - quantity);

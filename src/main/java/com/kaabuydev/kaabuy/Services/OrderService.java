@@ -30,19 +30,22 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final StaffRepository staffRepository;
     private final TransactionRepository transactionRepository;
+    private final ProductService productService;
 
     public OrderService(OrderRepository orderRepository,
                        OrderItemRepository orderItemRepository,
                        ProductRepository productRepository,
                        CustomerRepository customerRepository,
                        StaffRepository staffRepository,
-                       TransactionRepository transactionRepository) {
+                       TransactionRepository transactionRepository,
+                       ProductService productService) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.productRepository = productRepository;
         this.customerRepository = customerRepository;
         this.staffRepository = staffRepository;
         this.transactionRepository = transactionRepository;
+        this.productService = productService;
     }
 
     // ==================== POS CHECKOUT ====================
@@ -83,29 +86,33 @@ public class OrderService {
             Product product = productRepository.findById(itemRequest.getProductId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", itemRequest.getProductId()));
 
-            // Check stock availability
-            if (product.getCurrentStock() < itemRequest.getQuantity()) {
-                throw new RuntimeException("Insufficient stock for product: " + product.getProductName() +
-                        ". Available: " + product.getCurrentStock() + ", Requested: " + itemRequest.getQuantity());
+            int displayStock = product.getDisplayStock() != null ? product.getDisplayStock() : 0;
+            int requestedQty = itemRequest.getQuantity();
+
+            // Check display stock availability
+            if (displayStock < requestedQty) {
+                throw new RuntimeException("Insufficient display stock for product: " + product.getProductName() +
+                        ". Available on display: " + displayStock + ", Requested: " + requestedQty);
             }
 
             // Create order item
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(order);
             orderItem.setProduct(product);
-            orderItem.setQuantity(itemRequest.getQuantity());
+            orderItem.setQuantity(requestedQty);
             orderItem.setUnitPrice(product.getListPrice());
-            BigDecimal subtotal = product.getListPrice().multiply(BigDecimal.valueOf(itemRequest.getQuantity()));
+            BigDecimal subtotal = product.getListPrice().multiply(BigDecimal.valueOf(requestedQty));
             orderItem.setSubtotal(subtotal);
 
             orderItems.add(orderItem);
             totalAmount = totalAmount.add(subtotal);
 
-            // Deduct stock
-            product.setCurrentStock(product.getCurrentStock() - itemRequest.getQuantity());
-            // Update low stock flag
-            product.setIsLowStock(product.getCurrentStock() <= product.getReorderLevel());
+            // Deduct from display stock
+            product.setDisplayStock(displayStock - requestedQty);
             productRepository.save(product);
+
+            // Auto-refill display stock if needed (below 5)
+            productService.autoRefillDisplayStockIfNeeded(product);
         }
 
         // Save order items

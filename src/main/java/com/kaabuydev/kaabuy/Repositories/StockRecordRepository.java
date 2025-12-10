@@ -15,5 +15,5 @@ public interface StockRecordRepository extends JpaRepository<StockRecord, Intege
 
     List<StockRecord> findByRecordType(String recordType);
 
-    List<StockRecord> findAllByOrderByDeliveryDateDesc();
+    List<StockRecord> findAllByOrderByDeliveryDateDescRecordIdDesc();
 }
