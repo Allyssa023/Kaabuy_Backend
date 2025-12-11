@@ -80,6 +80,13 @@ public class TransactionController {
         return ResponseEntity.ok(transactions);
     }
 
+    // Get transactions by customer ID
+    @GetMapping("/customer/{customerId}")
+    public ResponseEntity<List<TransactionResponse>> getTransactionsByCustomer(@PathVariable Integer customerId) {
+        List<TransactionResponse> transactions = transactionService.getByCustomerId(customerId);
+        return ResponseEntity.ok(transactions);
+    }
+
     // Filter by customer ID
     @GetMapping("/filter/customer/{customerId}")
     public ResponseEntity<List<TransactionResponse>> getByCustomerId(@PathVariable Integer customerId) {

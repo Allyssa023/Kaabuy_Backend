@@ -40,7 +40,7 @@ public class StockRecord {
             deliveryDate = LocalDateTime.now();
         }
         if (recordType == null) {
-            recordType = "RESTOCK";
+            recordType = "RECEIVED";
         }
     }
 

@@ -160,12 +160,18 @@ public class TransactionService {
 
     // Helper method to map entity to response
     private TransactionResponse mapToResponse(Transaction transaction) {
+        Order order = transaction.getOrder();
+        BigDecimal totalAmount = order != null ? order.getTotalAmount() : BigDecimal.ZERO;
+        Integer itemCount = order != null && order.getOrderItems() != null ? order.getOrderItems().size() : 0;
+
         return new TransactionResponse(
                 transaction.getTransactionId(),
                 transaction.getTransactionDate(),
                 transaction.getAmount(),
+                totalAmount,
+                itemCount,
                 transaction.getPaymentMethod(),
-                transaction.getOrder() != null ? transaction.getOrder().getOrderId() : null,
+                order != null ? order.getOrderId() : null,
                 transaction.getCustomer() != null ? transaction.getCustomer().getCustomerId() : null,
                 transaction.getCustomer() != null ? transaction.getCustomer().getCustomerName() : null
         );

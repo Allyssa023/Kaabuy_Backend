@@ -27,12 +27,6 @@ public class Product {
     @Column(columnDefinition = "INT DEFAULT 0")
     private Integer currentStock = 0;
 
-    @Column(columnDefinition = "INT DEFAULT 0")
-    private Integer displayStock = 0;
-
-    @Column(nullable = false, columnDefinition = "INT DEFAULT 20")
-    private Integer maxDisplayStock = 20;
-
     @Column(nullable = false, columnDefinition = "INT DEFAULT 10")
     private Integer reorderLevel = 10;
 
@@ -54,16 +48,13 @@ public class Product {
 
     public Product(Integer productId, String productName, String category,
                    BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
-                   Integer displayStock, Integer maxDisplayStock, Integer reorderLevel,
-                   Boolean isLowStock, String unit) {
+                   Integer reorderLevel, Boolean isLowStock, String unit) {
         this.productId = productId;
         this.productName = productName;
         this.category = category;
         this.basePrice = basePrice;
         this.listPrice = listPrice;
         this.currentStock = currentStock;
-        this.displayStock = displayStock;
-        this.maxDisplayStock = maxDisplayStock;
         this.reorderLevel = reorderLevel;
         this.isLowStock = isLowStock;
         this.unit = unit;
@@ -115,22 +106,6 @@ public class Product {
 
     public void setCurrentStock(Integer currentStock) {
         this.currentStock = currentStock;
-    }
-
-    public Integer getDisplayStock() {
-        return displayStock;
-    }
-
-    public void setDisplayStock(Integer displayStock) {
-        this.displayStock = displayStock;
-    }
-
-    public Integer getMaxDisplayStock() {
-        return maxDisplayStock;
-    }
-
-    public void setMaxDisplayStock(Integer maxDisplayStock) {
-        this.maxDisplayStock = maxDisplayStock;
     }
 
     public Integer getReorderLevel() {

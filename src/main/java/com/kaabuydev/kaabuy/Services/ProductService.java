@@ -192,57 +192,28 @@ public class ProductService {
         return summary;
     }
 
-    // Refill display stock from warehouse stock
-    public void refillDisplayStock(Product product) {
-        int warehouseStock = product.getCurrentStock();
-        int currentDisplayStock = product.getDisplayStock() != null ? product.getDisplayStock() : 0;
-        int maxDisplay = product.getMaxDisplayStock() != null ? product.getMaxDisplayStock() : 20;
-
-        // Calculate how much we need to refill
-        int needed = maxDisplay - currentDisplayStock;
-
-        if (needed > 0 && warehouseStock >= needed) {
-            // We have enough warehouse stock to fully refill
-            product.setCurrentStock(warehouseStock - needed);
-            product.setDisplayStock(maxDisplay);
-        } else if (needed > 0 && warehouseStock > 0) {
-            // Partial refill - use all available warehouse stock
-            product.setDisplayStock(currentDisplayStock + warehouseStock);
-            product.setCurrentStock(0);
-        }
-
-        updateLowStockFlag(product);
-        productRepository.save(product);
-    }
-
-    // Auto-refill display stock if it's low (below 5)
-    public void autoRefillDisplayStockIfNeeded(Product product) {
-        int displayStock = product.getDisplayStock() != null ? product.getDisplayStock() : 0;
-        if (displayStock < 5) {
-            refillDisplayStock(product);
-        }
-    }
-
-    // Manual refill display stock (called from API)
-    public ProductResponse manualRefillDisplayStock(Integer productId) {
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", productId));
-
-        refillDisplayStock(product);
-        return mapToResponse(product);
-    }
-
     // Helper method to map request to product entity
     private void mapRequestToProduct(ProductRequest request, Product product) {
         product.setProductName(request.getProductName());
         product.setCategory(request.getCategory());
         product.setBasePrice(request.getBasePrice());
         product.setListPrice(request.getListPrice());
-        product.setCurrentStock(request.getCurrentStock() != null ? request.getCurrentStock() : 0);
-        product.setDisplayStock(request.getDisplayStock() != null ? request.getDisplayStock() : 0);
-        product.setMaxDisplayStock(request.getMaxDisplayStock() != null ? request.getMaxDisplayStock() : 20);
-        product.setReorderLevel(request.getReorderLevel() != null ? request.getReorderLevel() : 10);
         product.setUnit(request.getUnit());
+
+        // Only update stock values if provided in request (preserves existing values during updates)
+        if (request.getCurrentStock() != null) {
+            product.setCurrentStock(request.getCurrentStock());
+        } else if (product.getProductId() == null) {
+            // New product - set default
+            product.setCurrentStock(0);
+        }
+
+        if (request.getReorderLevel() != null) {
+            product.setReorderLevel(request.getReorderLevel());
+        } else if (product.getProductId() == null) {
+            // New product - set default
+            product.setReorderLevel(10);
+        }
     }
 
     // Helper method to update low stock flag
@@ -260,8 +231,6 @@ public class ProductService {
                 product.getBasePrice(),
                 product.getListPrice(),
                 product.getCurrentStock(),
-                product.getDisplayStock(),
-                product.getMaxDisplayStock(),
                 product.getReorderLevel(),
                 product.getIsLowStock(),
                 product.getUnit()

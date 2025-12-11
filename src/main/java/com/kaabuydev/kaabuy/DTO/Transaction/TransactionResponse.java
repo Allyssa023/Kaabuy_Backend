@@ -8,6 +8,9 @@ public class TransactionResponse {
     private Integer transactionId;
     private LocalDateTime transactionDate;
     private BigDecimal amount;
+    private BigDecimal amountPaid;
+    private BigDecimal totalAmount;
+    private Integer itemCount;
     private String paymentMethod;
     private Integer orderId;
     private Integer customerId;
@@ -16,11 +19,15 @@ public class TransactionResponse {
     public TransactionResponse() {}
 
     public TransactionResponse(Integer transactionId, LocalDateTime transactionDate,
-                              BigDecimal amount, String paymentMethod,
-                              Integer orderId, Integer customerId, String customerName) {
+                              BigDecimal amount, BigDecimal totalAmount, Integer itemCount,
+                              String paymentMethod, Integer orderId, Integer customerId,
+                              String customerName) {
         this.transactionId = transactionId;
         this.transactionDate = transactionDate;
         this.amount = amount;
+        this.amountPaid = amount;
+        this.totalAmount = totalAmount;
+        this.itemCount = itemCount;
         this.paymentMethod = paymentMethod;
         this.orderId = orderId;
         this.customerId = customerId;
@@ -81,5 +88,29 @@ public class TransactionResponse {
 
     public void setCustomerName(String customerName) {
         this.customerName = customerName;
+    }
+
+    public BigDecimal getAmountPaid() {
+        return amountPaid;
+    }
+
+    public void setAmountPaid(BigDecimal amountPaid) {
+        this.amountPaid = amountPaid;
+    }
+
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public Integer getItemCount() {
+        return itemCount;
+    }
+
+    public void setItemCount(Integer itemCount) {
+        this.itemCount = itemCount;
     }
 }

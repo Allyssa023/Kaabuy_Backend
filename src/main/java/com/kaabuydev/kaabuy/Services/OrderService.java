@@ -86,7 +86,7 @@ public class OrderService {
             Product product = productRepository.findById(itemRequest.getProductId())
                     .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", itemRequest.getProductId()));
 
-            int displayStock = product.getDisplayStock() != null ? product.getDisplayStock() : 0;
+            int displayStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
             int requestedQty = itemRequest.getQuantity();
 
             // Check display stock availability
@@ -108,11 +108,9 @@ public class OrderService {
             totalAmount = totalAmount.add(subtotal);
 
             // Deduct from display stock
-            product.setDisplayStock(displayStock - requestedQty);
+            product.setCurrentStock(displayStock - requestedQty);
             productRepository.save(product);
 
-            // Auto-refill display stock if needed (below 5)
-            productService.autoRefillDisplayStockIfNeeded(product);
         }
 
         // Save order items

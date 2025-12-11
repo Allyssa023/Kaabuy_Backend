@@ -70,7 +70,7 @@ public class StockRecordService {
 
         StockRecord stockRecord = new StockRecord();
         stockRecord.setStockQuantity(request.getStockQuantity());
-        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RESTOCK");
+        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RECEIVED");
         stockRecord.setDeliveryDate(request.getDeliveryDate());
         stockRecord.setPriceSupplier(request.getPriceSupplier());
         stockRecord.setProduct(product);
@@ -78,6 +78,13 @@ public class StockRecordService {
 
         // Update product stock based on record type
         updateProductStock(product, request.getRecordType(), request.getStockQuantity());
+
+        // Update supplier statistics if this is a RECEIVED record with a supplier
+        if (supplier != null && "RECEIVED".equalsIgnoreCase(request.getRecordType())) {
+            supplier.setTotalOrders((supplier.getTotalOrders() != null ? supplier.getTotalOrders() : 0) + 1);
+            supplier.setLastOrderDate(request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
+            supplierRepository.save(supplier);
+        }
 
         StockRecord saved = stockRecordRepository.save(stockRecord);
         return mapToResponse(saved);
@@ -89,9 +96,17 @@ public class StockRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stock record not found with id: " + id));
 
         Product product = stockRecord.getProduct();
+        Supplier oldSupplier = stockRecord.getSupplier();
+        String oldRecordType = stockRecord.getRecordType();
 
         // Revert old stock change
         revertProductStock(product, stockRecord.getRecordType(), stockRecord.getStockQuantity());
+
+        // Revert old supplier statistics if it was a RECEIVED record
+        if (oldSupplier != null && "RECEIVED".equalsIgnoreCase(oldRecordType)) {
+            oldSupplier.setTotalOrders(Math.max(0, (oldSupplier.getTotalOrders() != null ? oldSupplier.getTotalOrders() : 0) - 1));
+            supplierRepository.save(oldSupplier);
+        }
 
         // Update with new product if changed
         if (!stockRecord.getProduct().getProductId().equals(request.getProductId())) {
@@ -102,26 +117,36 @@ public class StockRecordService {
         }
 
         // Update supplier if changed
-        Integer currentSupplierId = stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierId() : null;
+        Integer currentSupplierId = oldSupplier != null ? oldSupplier.getSupplierId() : null;
         Integer newSupplierId = request.getSupplierId();
+        Supplier newSupplier = null;
 
         if (newSupplierId != null) {
             if (!newSupplierId.equals(currentSupplierId)) {
-                Supplier supplier = supplierRepository.findById(newSupplierId)
+                newSupplier = supplierRepository.findById(newSupplierId)
                         .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + newSupplierId));
-                stockRecord.setSupplier(supplier);
+                stockRecord.setSupplier(newSupplier);
+            } else {
+                newSupplier = oldSupplier;
             }
         } else {
             stockRecord.setSupplier(null);
         }
 
         stockRecord.setStockQuantity(request.getStockQuantity());
-        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RESTOCK");
+        stockRecord.setRecordType(request.getRecordType() != null ? request.getRecordType() : "RECEIVED");
         stockRecord.setDeliveryDate(request.getDeliveryDate());
         stockRecord.setPriceSupplier(request.getPriceSupplier());
 
         // Apply new stock change
         updateProductStock(product, request.getRecordType(), request.getStockQuantity());
+
+        // Update new supplier statistics if this is a RECEIVED record
+        if (newSupplier != null && "RECEIVED".equalsIgnoreCase(request.getRecordType())) {
+            newSupplier.setTotalOrders((newSupplier.getTotalOrders() != null ? newSupplier.getTotalOrders() : 0) + 1);
+            newSupplier.setLastOrderDate(request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
+            supplierRepository.save(newSupplier);
+        }
 
         StockRecord saved = stockRecordRepository.save(stockRecord);
         return mapToResponse(saved);
@@ -133,10 +158,17 @@ public class StockRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("Stock record not found with id: " + id));
 
         Product product = stockRecord.getProduct();
+        Supplier supplier = stockRecord.getSupplier();
 
         // Revert the stock change before deleting
         revertProductStock(product, stockRecord.getRecordType(), stockRecord.getStockQuantity());
         productRepository.save(product);
+
+        // Decrement supplier statistics if it was a RECEIVED record
+        if (supplier != null && "RECEIVED".equalsIgnoreCase(stockRecord.getRecordType())) {
+            supplier.setTotalOrders(Math.max(0, (supplier.getTotalOrders() != null ? supplier.getTotalOrders() : 0) - 1));
+            supplierRepository.save(supplier);
+        }
 
         stockRecordRepository.delete(stockRecord);
     }
@@ -144,27 +176,19 @@ public class StockRecordService {
     private void updateProductStock(Product product, String recordType, Integer quantity) {
         int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
 
-        switch (recordType != null ? recordType.toUpperCase() : "IN") {
+        switch (recordType != null ? recordType.toUpperCase() : "RECEIVED") {
+            case "RECEIVED":
             case "IN":
             case "RESTOCK":
                 product.setCurrentStock(currentStock + quantity);
                 break;
+            case "WITHDRAWN":
             case "OUT":
-            case "RETURN":
-            case "DAMAGED":
                 int newStock = currentStock - quantity;
                 if (newStock < 0) {
                     throw new IllegalArgumentException("Insufficient stock. Current stock: " + currentStock + ", requested: " + quantity);
                 }
                 product.setCurrentStock(newStock);
-                break;
-            case "ADJUSTMENT":
-                // For adjustment, quantity can be positive (add) or negative (subtract)
-                int adjustedStock = currentStock + quantity;
-                if (adjustedStock < 0) {
-                    throw new IllegalArgumentException("Adjustment would result in negative stock. Current stock: " + currentStock + ", adjustment: " + quantity);
-                }
-                product.setCurrentStock(adjustedStock);
                 break;
             default:
                 product.setCurrentStock(currentStock + quantity);
@@ -178,19 +202,15 @@ public class StockRecordService {
     private void revertProductStock(Product product, String recordType, Integer quantity) {
         int currentStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
 
-        switch (recordType != null ? recordType.toUpperCase() : "IN") {
+        switch (recordType != null ? recordType.toUpperCase() : "RECEIVED") {
+            case "RECEIVED":
             case "IN":
             case "RESTOCK":
                 product.setCurrentStock(currentStock - quantity);
                 break;
+            case "WITHDRAWN":
             case "OUT":
-            case "RETURN":
-            case "DAMAGED":
                 product.setCurrentStock(currentStock + quantity);
-                break;
-            case "ADJUSTMENT":
-                // For adjustment, revert by subtracting the quantity
-                product.setCurrentStock(currentStock - quantity);
                 break;
             default:
                 product.setCurrentStock(currentStock - quantity);

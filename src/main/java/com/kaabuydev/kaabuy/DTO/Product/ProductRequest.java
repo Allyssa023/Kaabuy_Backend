@@ -23,17 +23,10 @@ public class ProductRequest {
     private BigDecimal listPrice;
 
     @Min(value = 0, message = "Current stock cannot be negative")
-    private Integer currentStock = 0;
+    private Integer currentStock;
 
-    @Min(value = 0, message = "Display stock cannot be negative")
-    private Integer displayStock = 0;
-
-    @Min(value = 1, message = "Max display stock must be at least 1")
-    private Integer maxDisplayStock = 20;
-
-    @NotNull(message = "Reorder level is required")
     @Min(value = 0, message = "Reorder level cannot be negative")
-    private Integer reorderLevel = 10;
+    private Integer reorderLevel;
 
     @Size(max = 50, message = "Unit must not exceed 50 characters")
     private String unit;
@@ -43,15 +36,12 @@ public class ProductRequest {
 
     // All-args constructor
     public ProductRequest(String productName, String category, BigDecimal basePrice,
-                         BigDecimal listPrice, Integer currentStock, Integer displayStock,
-                         Integer maxDisplayStock, Integer reorderLevel, String unit) {
+                         BigDecimal listPrice, Integer currentStock, Integer reorderLevel, String unit) {
         this.productName = productName;
         this.category = category;
         this.basePrice = basePrice;
         this.listPrice = listPrice;
         this.currentStock = currentStock;
-        this.displayStock = displayStock;
-        this.maxDisplayStock = maxDisplayStock;
         this.reorderLevel = reorderLevel;
         this.unit = unit;
     }
@@ -95,22 +85,6 @@ public class ProductRequest {
 
     public void setCurrentStock(Integer currentStock) {
         this.currentStock = currentStock;
-    }
-
-    public Integer getDisplayStock() {
-        return displayStock;
-    }
-
-    public void setDisplayStock(Integer displayStock) {
-        this.displayStock = displayStock;
-    }
-
-    public Integer getMaxDisplayStock() {
-        return maxDisplayStock;
-    }
-
-    public void setMaxDisplayStock(Integer maxDisplayStock) {
-        this.maxDisplayStock = maxDisplayStock;
     }
 
     public Integer getReorderLevel() {
