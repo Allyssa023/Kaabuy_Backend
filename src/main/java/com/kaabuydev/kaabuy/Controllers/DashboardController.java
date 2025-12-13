@@ -5,6 +5,7 @@ import com.kaabuydev.kaabuy.Services.DashboardService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -44,5 +45,12 @@ public class DashboardController {
     public ResponseEntity<Map<String, Object>> getUtangSummary() {
         Map<String, Object> summary = dashboardService.getUtangSummary();
         return ResponseEntity.ok(summary);
+    }
+
+    // Get sales chart data for different periods (today, week, month, year)
+    @GetMapping("/sales-chart")
+    public ResponseEntity<List<Map<String, Object>>> getSalesChartData(@RequestParam String period) {
+        List<Map<String, Object>> chartData = dashboardService.getSalesChartData(period);
+        return ResponseEntity.ok(chartData);
     }
 }

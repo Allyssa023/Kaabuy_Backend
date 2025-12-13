@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -18,6 +19,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/orders")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyAuthority('ROLE_owner', 'ROLE_staff')")
 public class OrderController {
 
     private final OrderService orderService;
@@ -29,7 +31,9 @@ public class OrderController {
     // ==================== POS CHECKOUT ====================
 
     // Main POS checkout endpoint
+    // Main POS checkout endpoint
     @PostMapping("/checkout")
+    @PreAuthorize("hasAnyAuthority('ROLE_owner', 'ROLE_staff')")
     public ResponseEntity<?> checkout(@Valid @RequestBody OrderRequest request) {
         try {
             OrderResponse response = orderService.checkout(request);
@@ -45,6 +49,7 @@ public class OrderController {
 
     // Get all orders
     @GetMapping
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<List<OrderResponse>> getAllOrders() {
         List<OrderResponse> orders = orderService.getAllOrders();
         return ResponseEntity.ok(orders);
@@ -102,6 +107,7 @@ public class OrderController {
 
     // Cancel order
     @PostMapping("/{orderId}/cancel")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> cancelOrder(@PathVariable Integer orderId) {
         try {
             OrderResponse response = orderService.cancelOrder(orderId);
@@ -117,6 +123,7 @@ public class OrderController {
 
     // Get order summary/statistics
     @GetMapping("/summary")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<Map<String, Object>> getOrderSummary() {
         Map<String, Object> summary = orderService.getOrderSummary();
         return ResponseEntity.ok(summary);

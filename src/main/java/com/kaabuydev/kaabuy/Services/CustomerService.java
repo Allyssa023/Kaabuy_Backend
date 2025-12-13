@@ -122,7 +122,8 @@ public class CustomerService {
         result.put("paymentAmount", paymentAmount);
         result.put("utangBeforePayment", balanceBeforePayment);
         result.put("remainingUtang", remainingBalance);
-        result.put("message", remainingBalance.compareTo(BigDecimal.ZERO) <= 0 ? "Utang fully paid!" : "Payment recorded successfully");
+        result.put("message", remainingBalance.compareTo(BigDecimal.ZERO) <= 0 ? "Utang fully paid!"
+                : "Payment recorded successfully");
 
         return result;
     }
@@ -130,16 +131,29 @@ public class CustomerService {
     // Get customer summary
     public Map<String, Object> getCustomerSummary() {
         List<Customer> allCustomers = customerRepository.findAll();
-        List<Customer> customersWithUtang = customerRepository.findCustomersWithUtang();
 
-        BigDecimal totalUtang = customersWithUtang.stream()
-                .map(this::calculateTotalUtang)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Calculate utang for each customer and filter those with balance > 0
+        int customersWithUtangCount = 0;
+        BigDecimal totalUtang = BigDecimal.ZERO;
+        long totalTransactions = 0;
+
+        for (Customer customer : allCustomers) {
+            BigDecimal customerUtang = calculateTotalUtang(customer);
+            long txCount = transactionRepository.countByCustomer_CustomerId(customer.getCustomerId());
+
+            totalTransactions += txCount;
+
+            if (customerUtang.compareTo(BigDecimal.ZERO) > 0) {
+                customersWithUtangCount++;
+                totalUtang = totalUtang.add(customerUtang);
+            }
+        }
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalCustomers", allCustomers.size());
-        summary.put("customersWithUtang", customersWithUtang.size());
-        summary.put("totalUtangAmount", totalUtang);
+        summary.put("customersWithUtang", customersWithUtangCount);
+        summary.put("totalUtang", totalUtang.doubleValue());
+        summary.put("totalTransactions", totalTransactions);
 
         return summary;
     }
@@ -147,17 +161,15 @@ public class CustomerService {
     // Helper method to calculate total utang for a customer
     // UTANG/CREDIT adds to balance, PAYMENT subtracts from balance
     private BigDecimal calculateTotalUtang(Customer customer) {
-        List<Transaction> transactions = transactionRepository.findByCustomer_CustomerIdOrderByTransactionDateDesc(customer.getCustomerId());
+        BigDecimal totalUtang = transactionRepository.sumAmountByCustomerAndPaymentMethods(
+                customer.getCustomerId(), List.of("UTANG", "CREDIT")); // Changed to UPPERCASE
 
-        BigDecimal totalUtang = transactions.stream()
-                .filter(t -> "UTANG".equalsIgnoreCase(t.getPaymentMethod()) || "CREDIT".equalsIgnoreCase(t.getPaymentMethod()))
-                .map(Transaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalPayments = transactionRepository.sumAmountByCustomerAndPaymentMethods(
+                customer.getCustomerId(), List.of("PAYMENT")); // Changed to UPPERCASE
 
-        BigDecimal totalPayments = transactions.stream()
-                .filter(t -> "PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
-                .map(Transaction::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Ensure non-null values
+        totalUtang = totalUtang != null ? totalUtang : BigDecimal.ZERO;
+        totalPayments = totalPayments != null ? totalPayments : BigDecimal.ZERO;
 
         return totalUtang.subtract(totalPayments);
     }
@@ -173,7 +185,7 @@ public class CustomerService {
     // Helper method to map customer entity to response
     private CustomerResponse mapToResponse(Customer customer) {
         BigDecimal totalUtang = calculateTotalUtang(customer);
-        List<Transaction> transactions = transactionRepository.findByCustomer_CustomerIdOrderByTransactionDateDesc(customer.getCustomerId());
+        long transactionCount = transactionRepository.countByCustomer_CustomerId(customer.getCustomerId());
 
         return new CustomerResponse(
                 customer.getCustomerId(),
@@ -183,7 +195,6 @@ public class CustomerService {
                 customer.getAddress(),
                 customer.getCreatedAt(),
                 totalUtang,
-                transactions.size()
-        );
+                (int) transactionCount);
     }
 }

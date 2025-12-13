@@ -22,7 +22,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Integer> {
     // Find by contact number
     Customer findByContactNumber(String contactNumber);
 
-    // Find customers with utang (those who have transactions with UTANG/CREDIT payment method)
-    @Query("SELECT DISTINCT c FROM Customer c JOIN c.transactions t WHERE LOWER(t.paymentMethod) IN ('utang', 'credit')")
+    // Find customers with utang (those who have a positive balance)
+    @Query("SELECT DISTINCT c FROM Customer c JOIN c.transactions t " +
+            "WHERE UPPER(t.paymentMethod) IN ('UTANG', 'CREDIT')")
     List<Customer> findCustomersWithUtang();
 }

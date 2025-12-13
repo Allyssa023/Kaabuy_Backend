@@ -11,7 +11,7 @@ public class Staff {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer staffId;
 
-    @Column(unique = true, nullable = false, length = 100)
+    @Column(nullable = false, length = 100)
     private String username;
 
     @Column(nullable = false, length = 255)
@@ -29,14 +29,25 @@ public class Staff {
     @Column(nullable = false, length = 50)
     private String role;
 
+    // ✅ ADD THIS FIELD
+    @Column(name = "is_active", nullable = false)
+    private boolean isActive = true;
+
+    @Column(nullable = false, length = 150)
+    private String email;
+
+    @Column(name = "requires_password_change", nullable = false)
+    private boolean requiresPasswordChange = false;
+
     // Staff (1) - processes - Order (many)
     @OneToMany(mappedBy = "staff", fetch = FetchType.LAZY)
     private List<Order> orders;
 
-    public Staff() {}
+    public Staff() {
+    }
 
     public Staff(Integer staffId, String username, String password,
-                 String firstName, String lastName, String storeName, String role) {
+            String firstName, String lastName, String storeName, String role) {
         this.staffId = staffId;
         this.username = username;
         this.password = password;
@@ -44,6 +55,7 @@ public class Staff {
         this.lastName = lastName;
         this.storeName = storeName;
         this.role = role;
+        this.isActive = true; // ✅ Default to active
     }
 
     public Integer getStaffId() {
@@ -100,6 +112,31 @@ public class Staff {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    // ✅ ADD GETTER AND SETTER FOR isActive
+    public boolean isActive() {
+        return isActive;
+    }
+
+    public void setActive(boolean active) {
+        isActive = active;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public boolean isRequiresPasswordChange() {
+        return requiresPasswordChange;
+    }
+
+    public void setRequiresPasswordChange(boolean requiresPasswordChange) {
+        this.requiresPasswordChange = requiresPasswordChange;
     }
 
     public List<Order> getOrders() {

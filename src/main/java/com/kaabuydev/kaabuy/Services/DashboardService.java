@@ -101,11 +101,94 @@ public class DashboardService {
         return summary;
     }
 
+    // Get sales chart data for different periods
+    public List<Map<String, Object>> getSalesChartData(String period) {
+        List<Map<String, Object>> chartData = new ArrayList<>();
+        LocalDateTime now = LocalDateTime.now();
+
+        switch (period.toLowerCase()) {
+            case "today":
+                // Hourly data for today
+                LocalDateTime startOfDay = now.toLocalDate().atStartOfDay();
+                for (int hour = 0; hour < 24; hour++) {
+                    LocalDateTime hourStart = startOfDay.plusHours(hour);
+                    LocalDateTime hourEnd = hourStart.plusHours(1);
+                    BigDecimal sales = calculateSalesBetween(hourStart, hourEnd);
+
+                    Map<String, Object> dataPoint = new HashMap<>();
+                    dataPoint.put("label", String.format("%02d:00", hour));
+                    dataPoint.put("fullLabel", String.format("%02d:00 - %02d:00", hour, (hour + 1) % 24));
+                    dataPoint.put("value", sales);
+                    chartData.add(dataPoint);
+                }
+                break;
+
+            case "week":
+                // Daily data for the last 7 days
+                for (int i = 6; i >= 0; i--) {
+                    LocalDateTime dayStart = now.minusDays(i).toLocalDate().atStartOfDay();
+                    LocalDateTime dayEnd = dayStart.plusDays(1);
+                    BigDecimal sales = calculateSalesBetween(dayStart, dayEnd);
+
+                    Map<String, Object> dataPoint = new HashMap<>();
+                    dataPoint.put("label", dayStart.format(DateTimeFormatter.ofPattern("EEE")));
+                    dataPoint.put("fullLabel", dayStart.format(DateTimeFormatter.ofPattern("EEEE, MMM dd")));
+                    dataPoint.put("value", sales);
+                    chartData.add(dataPoint);
+                }
+                break;
+
+            case "month":
+                // Weekly data for the last 4 weeks
+                for (int i = 3; i >= 0; i--) {
+                    LocalDateTime weekStart = now.minusWeeks(i).toLocalDate().atStartOfDay();
+                    LocalDateTime weekEnd = weekStart.plusWeeks(1);
+                    BigDecimal sales = calculateSalesBetween(weekStart, weekEnd);
+
+                    Map<String, Object> dataPoint = new HashMap<>();
+                    dataPoint.put("label", "Week " + (4 - i));
+                    dataPoint.put("fullLabel", weekStart.format(DateTimeFormatter.ofPattern("MMM dd")) +
+                                              " - " + weekEnd.format(DateTimeFormatter.ofPattern("MMM dd")));
+                    dataPoint.put("value", sales);
+                    chartData.add(dataPoint);
+                }
+                break;
+
+            case "year":
+                // Monthly data for the last 12 months
+                for (int i = 11; i >= 0; i--) {
+                    LocalDateTime monthStart = now.minusMonths(i).withDayOfMonth(1).toLocalDate().atStartOfDay();
+                    LocalDateTime monthEnd = monthStart.plusMonths(1);
+                    BigDecimal sales = calculateSalesBetween(monthStart, monthEnd);
+
+                    Map<String, Object> dataPoint = new HashMap<>();
+                    dataPoint.put("label", monthStart.format(DateTimeFormatter.ofPattern("MMM")));
+                    dataPoint.put("fullLabel", monthStart.format(DateTimeFormatter.ofPattern("MMMM yyyy")));
+                    dataPoint.put("value", sales);
+                    chartData.add(dataPoint);
+                }
+                break;
+
+            default:
+                throw new IllegalArgumentException("Invalid period: " + period);
+        }
+
+        return chartData;
+    }
+
     // ==================== HELPER METHODS ====================
 
     private BigDecimal calculateSalesSince(LocalDateTime since) {
         List<Order> orders = orderRepository.findCompletedOrdersSince(since);
         return orders.stream()
+                .map(Order::getTotalAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private BigDecimal calculateSalesBetween(LocalDateTime start, LocalDateTime end) {
+        List<Order> orders = orderRepository.findCompletedOrdersSince(start);
+        return orders.stream()
+                .filter(order -> order.getOrderDate().isBefore(end))
                 .map(Order::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

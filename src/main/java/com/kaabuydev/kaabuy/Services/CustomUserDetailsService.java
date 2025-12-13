@@ -24,8 +24,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Staff staff = staffRepository.findByUsername(username)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + username));
+        Staff staff = staffRepository.findByUsernameAndIsActiveTrue(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found or inactive: " + username));
 
         List<GrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_" + staff.getRole()));
@@ -33,7 +33,6 @@ public class CustomUserDetailsService implements UserDetailsService {
         return new User(
                 staff.getUsername(),
                 staff.getPassword(),
-                authorities
-        );
+                authorities);
     }
 }

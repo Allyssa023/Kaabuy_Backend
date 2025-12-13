@@ -1,5 +1,6 @@
 package com.kaabuydev.kaabuy.Services;
 
+import com.kaabuydev.kaabuy.DTO.Authentication.ChangeCredentialsRequest;
 import com.kaabuydev.kaabuy.DTO.Authentication.LoginRequest;
 import com.kaabuydev.kaabuy.DTO.Authentication.LoginResponse;
 import com.kaabuydev.kaabuy.DTO.Authentication.RegisterRequest;
@@ -20,9 +21,9 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
 
     public AuthService(StaffRepository staffRepository,
-                       PasswordEncoder passwordEncoder,
-                       JwtTokenService jwtTokenService,
-                       AuthenticationManager authenticationManager) {
+            PasswordEncoder passwordEncoder,
+            JwtTokenService jwtTokenService,
+            AuthenticationManager authenticationManager) {
         this.staffRepository = staffRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenService = jwtTokenService;
@@ -30,7 +31,8 @@ public class AuthService {
     }
 
     public Staff register(RegisterRequest request) {
-        if (staffRepository.existsByUsername(request.getUsername())) {
+        // ✅ CHANGED: Only check if username exists among ACTIVE users
+        if (staffRepository.findByUsernameAndIsActiveTrue(request.getUsername()).isPresent()) {
             throw new RuntimeException("Username already exists");
         }
 
@@ -40,22 +42,28 @@ public class AuthService {
         staff.setFirstName(request.getFirstName());
         staff.setLastName(request.getLastName());
         staff.setStoreName(request.getStoreName());
-        // Automatically set role to OWNER for all registrations
-        staff.setRole("OWNER");
+
+        // All users who register become owners
+        // Owners can create staff accounts through Staff management page
+        staff.setRole("owner");
+        staff.setActive(true);
 
         return staffRepository.save(staff);
     }
 
     public LoginResponse login(LoginRequest request) {
+        // ✅ CHANGED: Use findByUsernameAndIsActiveTrue to check active users only
+        Staff staff = staffRepository.findByUsernameAndIsActiveTrue(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("Invalid credentials or account is inactive"));
+
+        // No need for separate isActive check since we used
+        // findByUsernameAndIsActiveTrue
+
+        // Now authenticate
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         request.getUsername(),
-                        request.getPassword()
-                )
-        );
-
-        Staff staff = staffRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                        request.getPassword()));
 
         String token = jwtTokenService.generateToken(authentication);
 
@@ -66,8 +74,24 @@ public class AuthService {
                 staff.getFirstName(),
                 staff.getLastName(),
                 staff.getStoreName(),
-                staff.getRole()
-        );
+                staff.getRole(),
+                staff.isRequiresPasswordChange());
+    }
+
+    public void changeCredentials(String currentUsername, ChangeCredentialsRequest request) {
+        Staff staff = staffRepository.findByUsernameAndIsActiveTrue(currentUsername)
+                .orElseThrow(() -> new RuntimeException("Staff not found"));
+
+        // Check if new username is unique
+        if (!staff.getUsername().equals(request.getNewUsername()) &&
+                staffRepository.findByUsernameAndIsActiveTrue(request.getNewUsername()).isPresent()) {
+            throw new RuntimeException("Username already exists");
+        }
+
+        staff.setUsername(request.getNewUsername());
+        staff.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        staff.setRequiresPasswordChange(false);
+
+        staffRepository.save(staff);
     }
 }
-

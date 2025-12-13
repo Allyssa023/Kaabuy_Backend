@@ -5,6 +5,7 @@ import com.kaabuydev.kaabuy.DTO.StockRecord.StockRecordResponse;
 import com.kaabuydev.kaabuy.Services.StockRecordService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,6 +13,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/stock-records")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAuthority('ROLE_owner')")
 public class StockRecordController {
 
     private final StockRecordService stockRecordService;

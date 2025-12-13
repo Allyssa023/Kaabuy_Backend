@@ -35,8 +35,7 @@ public class AuthController {
                     staff.getFirstName(),
                     staff.getLastName(),
                     staff.getStoreName(),
-                    staff.getRole()
-            );
+                    staff.getRole());
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (RuntimeException e) {
             Map<String, String> error = new HashMap<>();
@@ -62,5 +61,23 @@ public class AuthController {
         Map<String, String> response = new HashMap<>();
         response.put("message", "Logout successful");
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/update-credentials")
+    public ResponseEntity<?> updateCredentials(
+            @Valid @RequestBody com.kaabuydev.kaabuy.DTO.Authentication.ChangeCredentialsRequest request) {
+        try {
+            String username = org.springframework.security.core.context.SecurityContextHolder
+                    .getContext().getAuthentication().getName();
+            authService.changeCredentials(username, request);
+
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Credentials updated successfully. Please login with your new credentials.");
+            return ResponseEntity.ok(response);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        }
     }
 }

@@ -7,6 +7,7 @@ import com.kaabuydev.kaabuy.Services.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/products")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyAuthority('ROLE_owner', 'ROLE_staff')")
 public class ProductController {
 
     private final ProductService productService;
@@ -26,6 +28,7 @@ public class ProductController {
 
     // Create a new product
     @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> createProduct(@Valid @RequestBody ProductRequest request) {
         try {
             ProductResponse response = productService.createProduct(request);
@@ -55,8 +58,9 @@ public class ProductController {
 
     // Update product
     @PutMapping("/{productId}")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> updateProduct(@PathVariable Integer productId,
-                                           @Valid @RequestBody ProductRequest request) {
+            @Valid @RequestBody ProductRequest request) {
         try {
             ProductResponse response = productService.updateProduct(productId, request);
             return ResponseEntity.ok(response);
@@ -69,6 +73,7 @@ public class ProductController {
 
     // Delete product
     @DeleteMapping("/{productId}")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> deleteProduct(@PathVariable Integer productId) {
         try {
             productService.deleteProduct(productId);
@@ -82,8 +87,9 @@ public class ProductController {
 
     // Update stock quantity
     @PatchMapping("/{productId}/stock")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> updateStock(@PathVariable Integer productId,
-                                         @RequestParam Integer quantity) {
+            @RequestParam Integer quantity) {
         try {
             ProductResponse response = productService.updateStock(productId, quantity);
             return ResponseEntity.ok(response);
@@ -96,8 +102,9 @@ public class ProductController {
 
     // Adjust stock (add or subtract)
     @PatchMapping("/{productId}/stock/adjust")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> adjustStock(@PathVariable Integer productId,
-                                         @RequestParam Integer adjustment) {
+            @RequestParam Integer adjustment) {
         try {
             ProductResponse response = productService.adjustStock(productId, adjustment);
             return ResponseEntity.ok(response);
@@ -110,8 +117,9 @@ public class ProductController {
 
     // Update reorder level
     @PatchMapping("/{productId}/reorder-level")
+    @PreAuthorize("hasAuthority('ROLE_owner')")
     public ResponseEntity<?> updateReorderLevel(@PathVariable Integer productId,
-                                                @RequestParam Integer reorderLevel) {
+            @RequestParam Integer reorderLevel) {
         try {
             ProductResponse response = productService.updateReorderLevel(productId, reorderLevel);
             return ResponseEntity.ok(response);

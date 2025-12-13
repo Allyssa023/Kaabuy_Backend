@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -21,7 +22,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
 
     // Filter by date range
     @Query("SELECT t FROM Transaction t WHERE t.transactionDate BETWEEN :startDate AND :endDate ORDER BY t.transactionDate DESC")
-    List<Transaction> findByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    List<Transaction> findByDateRange(@Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate);
 
     // Filter by payment method
     List<Transaction> findByPaymentMethodIgnoreCaseOrderByTransactionDateDesc(String paymentMethod);
@@ -39,4 +41,13 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
     // Get distinct payment methods
     @Query("SELECT DISTINCT t.paymentMethod FROM Transaction t")
     List<String> findDistinctPaymentMethods();
+
+    // Count transactions by customer
+    long countByCustomer_CustomerId(Integer customerId);
+
+    // Sum amount by customer and payment method (FIXED - using UPPER instead of
+    // LOWER)
+    @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.customer.customerId = :customerId AND t.customer IS NOT NULL AND UPPER(t.paymentMethod) IN :paymentMethods")
+    BigDecimal sumAmountByCustomerAndPaymentMethods(@Param("customerId") Integer customerId,
+            @Param("paymentMethods") List<String> paymentMethods);
 }

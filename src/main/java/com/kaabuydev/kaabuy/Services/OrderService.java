@@ -33,12 +33,12 @@ public class OrderService {
     private final ProductService productService;
 
     public OrderService(OrderRepository orderRepository,
-                       OrderItemRepository orderItemRepository,
-                       ProductRepository productRepository,
-                       CustomerRepository customerRepository,
-                       StaffRepository staffRepository,
-                       TransactionRepository transactionRepository,
-                       ProductService productService) {
+            OrderItemRepository orderItemRepository,
+            ProductRepository productRepository,
+            CustomerRepository customerRepository,
+            StaffRepository staffRepository,
+            TransactionRepository transactionRepository,
+            ProductService productService) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.productRepository = productRepository;
@@ -60,7 +60,8 @@ public class OrderService {
         Customer customer = null;
         if (request.getCustomerId() != null) {
             customer = customerRepository.findById(request.getCustomerId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", request.getCustomerId()));
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Customer", "customerId", request.getCustomerId()));
         }
 
         // For UTANG payment, customer is required
@@ -84,7 +85,8 @@ public class OrderService {
 
         for (OrderItemRequest itemRequest : request.getItems()) {
             Product product = productRepository.findById(itemRequest.getProductId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", itemRequest.getProductId()));
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Product", "productId", itemRequest.getProductId()));
 
             int displayStock = product.getCurrentStock() != null ? product.getCurrentStock() : 0;
             int requestedQty = itemRequest.getQuantity();
@@ -129,7 +131,7 @@ public class OrderService {
         if (customer != null) {
             transaction.setCustomer(customer);
         }
-        transactionRepository.save(transaction);
+        transactionRepository.saveAndFlush(transaction);
 
         // Calculate change (for cash payments)
         BigDecimal amountPaid = request.getAmountPaid() != null ? request.getAmountPaid() : totalAmount;
@@ -254,8 +256,8 @@ public class OrderService {
     private OrderResponse mapToResponse(Order order, String paymentMethod, BigDecimal amountPaid, BigDecimal change) {
         List<OrderItemResponse> itemResponses = order.getOrderItems() != null
                 ? order.getOrderItems().stream()
-                    .map(this::mapItemToResponse)
-                    .collect(Collectors.toList())
+                        .map(this::mapItemToResponse)
+                        .collect(Collectors.toList())
                 : new ArrayList<>();
 
         // Get payment method from transaction if not provided
@@ -269,14 +271,14 @@ public class OrderService {
                 order.getStatus(),
                 order.getTotalAmount(),
                 order.getStaff() != null ? order.getStaff().getStaffId() : null,
-                order.getStaff() != null ? order.getStaff().getFirstName() + " " + order.getStaff().getLastName() : null,
+                order.getStaff() != null ? order.getStaff().getFirstName() + " " + order.getStaff().getLastName()
+                        : null,
                 order.getCustomer() != null ? order.getCustomer().getCustomerId() : null,
                 order.getCustomer() != null ? order.getCustomer().getCustomerName() : null,
                 paymentMethod,
                 amountPaid,
                 change,
-                itemResponses
-        );
+                itemResponses);
     }
 
     private OrderItemResponse mapItemToResponse(OrderItem item) {
@@ -286,7 +288,6 @@ public class OrderService {
                 item.getProduct().getProductName(),
                 item.getQuantity(),
                 item.getUnitPrice(),
-                item.getSubtotal()
-        );
+                item.getSubtotal());
     }
 }

@@ -7,6 +7,7 @@ import com.kaabuydev.kaabuy.Services.CustomerService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -54,8 +55,9 @@ public class CustomerController {
         }
     }
 
-    // Update customer
+    // Update customer (owner only)
     @PutMapping("/{customerId}")
+    @PreAuthorize("hasRole('owner')")
     public ResponseEntity<?> updateCustomer(@PathVariable Integer customerId,
                                             @Valid @RequestBody CustomerRequest request) {
         try {
@@ -68,8 +70,9 @@ public class CustomerController {
         }
     }
 
-    // Delete customer
+    // Delete customer (owner only)
     @DeleteMapping("/{customerId}")
+    @PreAuthorize("hasRole('owner')")
     public ResponseEntity<?> deleteCustomer(@PathVariable Integer customerId) {
         try {
             customerService.deleteCustomer(customerId);

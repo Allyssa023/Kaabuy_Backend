@@ -30,8 +30,8 @@ public class TransactionService {
     private final OrderRepository orderRepository;
 
     public TransactionService(TransactionRepository transactionRepository,
-                              CustomerRepository customerRepository,
-                              OrderRepository orderRepository) {
+            CustomerRepository customerRepository,
+            OrderRepository orderRepository) {
         this.transactionRepository = transactionRepository;
         this.customerRepository = customerRepository;
         this.orderRepository = orderRepository;
@@ -50,7 +50,8 @@ public class TransactionService {
         // Set customer if provided (for UTANG transactions)
         if (request.getCustomerId() != null) {
             Customer customer = customerRepository.findById(request.getCustomerId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", request.getCustomerId()));
+                    .orElseThrow(
+                            () -> new ResourceNotFoundException("Customer", "customerId", request.getCustomerId()));
             transaction.setCustomer(customer);
         }
 
@@ -140,19 +141,31 @@ public class TransactionService {
         List<Transaction> allTransactions = transactionRepository.findAll();
         List<Transaction> todayTransactions = transactionRepository.findTodayTransactions();
 
-        BigDecimal totalAmount = allTransactions.stream()
+        // Calculate Total Sales (everything except PAYMENT type which is debt
+        // collection)
+        BigDecimal totalSales = allTransactions.stream()
+                .filter(t -> !"PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal todayAmount = todayTransactions.stream()
+        // Calculate Total Collections (PAYMENT type)
+        BigDecimal totalPayments = allTransactions.stream()
+                .filter(t -> "PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal todaySales = todayTransactions.stream()
+                .filter(t -> !"PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalTransactions", allTransactions.size());
-        summary.put("totalAmount", totalAmount);
+        summary.put("totalAmount", totalSales); // "Total Amount" now reflects Total Sales Volume
+        summary.put("totalSales", totalSales);
+        summary.put("totalPayments", totalPayments);
         summary.put("todayTransactions", todayTransactions.size());
-        summary.put("todayAmount", todayAmount);
+        summary.put("todayAmount", todaySales);
         summary.put("paymentMethods", transactionRepository.findDistinctPaymentMethods());
 
         return summary;
@@ -173,7 +186,6 @@ public class TransactionService {
                 transaction.getPaymentMethod(),
                 order != null ? order.getOrderId() : null,
                 transaction.getCustomer() != null ? transaction.getCustomer().getCustomerId() : null,
-                transaction.getCustomer() != null ? transaction.getCustomer().getCustomerName() : null
-        );
+                transaction.getCustomer() != null ? transaction.getCustomer().getCustomerName() : null);
     }
 }

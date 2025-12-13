@@ -12,6 +12,7 @@ public interface StaffRepository extends JpaRepository<Staff, Integer> {
 
     // Authentication
     Optional<Staff> findByUsername(String username);
+
     Boolean existsByUsername(String username);
 
     // Find by role
@@ -19,6 +20,15 @@ public interface StaffRepository extends JpaRepository<Staff, Integer> {
 
     // Search by name
     List<Staff> findByFirstNameContainingIgnoreCaseOrLastNameContainingIgnoreCase(
-            String firstName, String lastName
-    );
+            String firstName, String lastName);
+
+    // ✅ ADD THESE FOR SOFT DELETE SUPPORT
+    List<Staff> findByIsActiveTrue(); // Get only active staff
+
+    Optional<Staff> findByUsernameAndIsActiveTrue(String username); // For login - only active users
+
+    List<Staff> findByRoleAndIsActiveTrue(String role); // Get active staff by role
+
+    List<Staff> findByIsActiveTrueAndFirstNameContainingIgnoreCaseOrIsActiveTrueAndLastNameContainingIgnoreCase(
+            String firstName, String lastName); // Search only active staff by name
 }
