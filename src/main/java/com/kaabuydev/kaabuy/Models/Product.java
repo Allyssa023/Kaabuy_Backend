@@ -36,6 +36,9 @@ public class Product {
     @Column(length = 50)
     private String unit;
 
+    @Column(columnDefinition = "TEXT")
+    private String imageUrl;
+
     // Product (1) - has - StockRecord (many)
     @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
     private List<StockRecord> stockRecords;
@@ -44,11 +47,12 @@ public class Product {
     @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
     private List<OrderItem> orderItems;
 
-    public Product() {}
+    public Product() {
+    }
 
     public Product(Integer productId, String productName, String category,
-                   BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
-                   Integer reorderLevel, Boolean isLowStock, String unit) {
+            BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
+            Integer reorderLevel, Boolean isLowStock, String unit) {
         this.productId = productId;
         this.productName = productName;
         this.category = category;
@@ -130,6 +134,15 @@ public class Product {
 
     public void setUnit(String unit) {
         this.unit = unit;
+    }
+
+    // URL for the product image (Trigger Rebuild)
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public List<StockRecord> getStockRecords() {

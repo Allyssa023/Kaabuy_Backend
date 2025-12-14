@@ -121,6 +121,7 @@ public class SupplierService {
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalSuppliers", supplierRepository.count());
         summary.put("preferredSuppliers", supplierRepository.countPreferredSuppliers());
+        summary.put("totalOrders", supplierRepository.sumTotalOrders());
         return summary;
     }
 
@@ -159,7 +160,6 @@ public class SupplierService {
                 supplier.getAddress(),
                 supplier.getLastOrderDate(),
                 supplier.getTotalOrders(),
-                supplier.getIsPreferred()
-        );
+                supplier.getIsPreferred());
     }
 }

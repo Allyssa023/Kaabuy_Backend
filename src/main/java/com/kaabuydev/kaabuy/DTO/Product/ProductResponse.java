@@ -13,15 +13,17 @@ public class ProductResponse {
     private Integer reorderLevel;
     private Boolean isLowStock;
     private String unit;
+    private String imageUrl;
     private String stockStatus;
 
     // No-args constructor
-    public ProductResponse() {}
+    public ProductResponse() {
+    }
 
     // All-args constructor
     public ProductResponse(Integer productId, String productName, String category,
-                          BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
-                          Integer reorderLevel, Boolean isLowStock, String unit) {
+            BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
+            Integer reorderLevel, Boolean isLowStock, String unit) {
         this.productId = productId;
         this.productName = productName;
         this.category = category;
@@ -31,6 +33,24 @@ public class ProductResponse {
         this.reorderLevel = reorderLevel;
         this.isLowStock = isLowStock;
         this.unit = unit;
+        this.stockStatus = calculateStockStatus(currentStock, reorderLevel);
+    }
+
+    // Additional constructor with imageUrl if needed, or update existing.
+    // Ideally we update the constructor used by Service.
+    public ProductResponse(Integer productId, String productName, String category,
+            BigDecimal basePrice, BigDecimal listPrice, Integer currentStock,
+            Integer reorderLevel, Boolean isLowStock, String unit, String imageUrl) {
+        this.productId = productId;
+        this.productName = productName;
+        this.category = category;
+        this.basePrice = basePrice;
+        this.listPrice = listPrice;
+        this.currentStock = currentStock;
+        this.reorderLevel = reorderLevel;
+        this.isLowStock = isLowStock;
+        this.unit = unit;
+        this.imageUrl = imageUrl;
         this.stockStatus = calculateStockStatus(currentStock, reorderLevel);
     }
 
@@ -118,6 +138,14 @@ public class ProductResponse {
 
     public void setUnit(String unit) {
         this.unit = unit;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public String getStockStatus() {

@@ -59,7 +59,7 @@ public class CustomerController {
     @PutMapping("/{customerId}")
     @PreAuthorize("hasRole('owner')")
     public ResponseEntity<?> updateCustomer(@PathVariable Integer customerId,
-                                            @Valid @RequestBody CustomerRequest request) {
+            @Valid @RequestBody CustomerRequest request) {
         try {
             CustomerResponse response = customerService.updateCustomer(customerId, request);
             return ResponseEntity.ok(response);
@@ -115,13 +115,38 @@ public class CustomerController {
     // Record a payment (bayad) for customer's utang
     @PostMapping("/{customerId}/pay")
     public ResponseEntity<?> recordPayment(@PathVariable Integer customerId,
-                                           @RequestBody Map<String, BigDecimal> request) {
+            @RequestBody Map<String, Object> request) {
         try {
-            BigDecimal amount = request.get("amount");
-            if (amount == null) {
-                return buildErrorResponse("Amount is required", HttpStatus.BAD_REQUEST);
+            BigDecimal amount = null;
+            if (request.get("amount") instanceof Double) {
+                amount = BigDecimal.valueOf((Double) request.get("amount"));
+            } else if (request.get("amount") instanceof Integer) {
+                amount = BigDecimal.valueOf((Integer) request.get("amount"));
+            } else if (request.get("amount") instanceof String) {
+                amount = new BigDecimal((String) request.get("amount"));
             }
-            Map<String, Object> response = customerService.recordPayment(customerId, amount);
+
+            Integer orderId = null;
+            if (request.containsKey("orderId") && request.get("orderId") != null) {
+                if (request.get("orderId") instanceof Integer) {
+                    orderId = (Integer) request.get("orderId");
+                } else if (request.get("orderId") instanceof String) {
+                    orderId = Integer.parseInt((String) request.get("orderId"));
+                }
+            }
+
+            if (amount == null) {
+                // Fallback for direct BigDecimal if mapper handles it, though Map<String,
+                // Object> usually gives Double/Integer
+                // Let's try to be safe. If we assumed object, Jackson maps numbers to
+                // Integer/Double.
+                // If the user sends { "amount": 100 }, it's Integer. { "amount": 100.50 } is
+                // Double.
+                // Safest to convert string if possible or handle number types.
+                return buildErrorResponse("Amount is required and must be a number", HttpStatus.BAD_REQUEST);
+            }
+
+            Map<String, Object> response = customerService.recordPayment(customerId, amount, orderId);
             return ResponseEntity.ok(response);
         } catch (ResourceNotFoundException e) {
             return buildErrorResponse(e.getMessage(), HttpStatus.NOT_FOUND);

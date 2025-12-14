@@ -31,12 +31,15 @@ public class ProductRequest {
     @Size(max = 50, message = "Unit must not exceed 50 characters")
     private String unit;
 
+    private String imageUrl;
+
     // No-args constructor
-    public ProductRequest() {}
+    public ProductRequest() {
+    }
 
     // All-args constructor
     public ProductRequest(String productName, String category, BigDecimal basePrice,
-                         BigDecimal listPrice, Integer currentStock, Integer reorderLevel, String unit) {
+            BigDecimal listPrice, Integer currentStock, Integer reorderLevel, String unit) {
         this.productName = productName;
         this.category = category;
         this.basePrice = basePrice;
@@ -101,5 +104,13 @@ public class ProductRequest {
 
     public void setUnit(String unit) {
         this.unit = unit;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }

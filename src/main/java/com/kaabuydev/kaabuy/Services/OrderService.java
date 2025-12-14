@@ -126,7 +126,15 @@ public class OrderService {
         // Create transaction record
         Transaction transaction = new Transaction();
         transaction.setOrder(order);
-        transaction.setAmount(totalAmount);
+
+        // FIX: If payment method is UTANG or CREDIT, amount paid is 0
+        if ("UTANG".equalsIgnoreCase(request.getPaymentMethod()) ||
+                "CREDIT".equalsIgnoreCase(request.getPaymentMethod())) {
+            transaction.setAmount(BigDecimal.ZERO);
+        } else {
+            transaction.setAmount(totalAmount);
+        }
+
         transaction.setPaymentMethod(request.getPaymentMethod());
         if (customer != null) {
             transaction.setCustomer(customer);

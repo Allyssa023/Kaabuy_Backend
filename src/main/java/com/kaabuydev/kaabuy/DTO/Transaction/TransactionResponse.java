@@ -15,13 +15,15 @@ public class TransactionResponse {
     private Integer orderId;
     private Integer customerId;
     private String customerName;
+    private java.util.List<TransactionItemResponse> items;
 
-    public TransactionResponse() {}
+    public TransactionResponse() {
+    }
 
     public TransactionResponse(Integer transactionId, LocalDateTime transactionDate,
-                              BigDecimal amount, BigDecimal totalAmount, Integer itemCount,
-                              String paymentMethod, Integer orderId, Integer customerId,
-                              String customerName) {
+            BigDecimal amount, BigDecimal totalAmount, Integer itemCount,
+            String paymentMethod, Integer orderId, Integer customerId,
+            String customerName, java.util.List<TransactionItemResponse> items) {
         this.transactionId = transactionId;
         this.transactionDate = transactionDate;
         this.amount = amount;
@@ -32,6 +34,7 @@ public class TransactionResponse {
         this.orderId = orderId;
         this.customerId = customerId;
         this.customerName = customerName;
+        this.items = items;
     }
 
     public Integer getTransactionId() {
@@ -112,5 +115,13 @@ public class TransactionResponse {
 
     public void setItemCount(Integer itemCount) {
         this.itemCount = itemCount;
+    }
+
+    public java.util.List<TransactionItemResponse> getItems() {
+        return items;
+    }
+
+    public void setItems(java.util.List<TransactionItemResponse> items) {
+        this.items = items;
     }
 }

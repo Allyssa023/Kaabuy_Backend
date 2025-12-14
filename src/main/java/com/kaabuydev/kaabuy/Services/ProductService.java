@@ -198,9 +198,10 @@ public class ProductService {
         product.setCategory(request.getCategory());
         product.setBasePrice(request.getBasePrice());
         product.setListPrice(request.getListPrice());
-        product.setUnit(request.getUnit());
+        product.setImageUrl(request.getImageUrl());
 
-        // Only update stock values if provided in request (preserves existing values during updates)
+        // Only update stock values if provided in request (preserves existing values
+        // during updates)
         if (request.getCurrentStock() != null) {
             product.setCurrentStock(request.getCurrentStock());
         } else if (product.getProductId() == null) {
@@ -233,7 +234,7 @@ public class ProductService {
                 product.getCurrentStock(),
                 product.getReorderLevel(),
                 product.getIsLowStock(),
-                product.getUnit()
-        );
+                product.getUnit(),
+                product.getImageUrl());
     }
 }

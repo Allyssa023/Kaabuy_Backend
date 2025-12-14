@@ -33,7 +33,7 @@ public class Staff {
     @Column(name = "is_active", nullable = false)
     private boolean isActive = true;
 
-    @Column(nullable = false, length = 150)
+    @Column(length = 150)
     private String email;
 
     @Column(name = "requires_password_change", nullable = false)

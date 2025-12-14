@@ -40,7 +40,16 @@ public class TransactionService {
     // Create a new transaction
     public TransactionResponse createTransaction(TransactionRequest request) {
         Transaction transaction = new Transaction();
-        transaction.setAmount(request.getAmount());
+
+        // If payment method is UTANG or CREDIT, amount paid is 0
+        // (Debt is calculated from Order Total)
+        if ("UTANG".equalsIgnoreCase(request.getPaymentMethod()) ||
+                "CREDIT".equalsIgnoreCase(request.getPaymentMethod())) {
+            transaction.setAmount(BigDecimal.ZERO);
+        } else {
+            transaction.setAmount(request.getAmount());
+        }
+
         transaction.setPaymentMethod(request.getPaymentMethod());
 
         if (request.getTransactionDate() != null) {
@@ -143,7 +152,7 @@ public class TransactionService {
 
         // Calculate Total Sales (everything except PAYMENT type which is debt
         // collection)
-        BigDecimal totalSales = allTransactions.stream()
+        BigDecimal totalRevenue = allTransactions.stream()
                 .filter(t -> !"PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -159,13 +168,21 @@ public class TransactionService {
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        // Calculate average transaction
+        long transactionCount = allTransactions.stream()
+                .filter(t -> !"PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
+                .count();
+        BigDecimal averageTransaction = transactionCount > 0
+                ? totalRevenue.divide(BigDecimal.valueOf(transactionCount), 2, java.math.RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
         Map<String, Object> summary = new HashMap<>();
         summary.put("totalTransactions", allTransactions.size());
-        summary.put("totalAmount", totalSales); // "Total Amount" now reflects Total Sales Volume
-        summary.put("totalSales", totalSales);
+        summary.put("totalRevenue", totalRevenue); // Frontend expects "totalRevenue"
+        summary.put("todaySales", todaySales); // Frontend expects "todaySales"
+        summary.put("averageTransaction", averageTransaction); // Frontend expects "averageTransaction"
         summary.put("totalPayments", totalPayments);
         summary.put("todayTransactions", todayTransactions.size());
-        summary.put("todayAmount", todaySales);
         summary.put("paymentMethods", transactionRepository.findDistinctPaymentMethods());
 
         return summary;
@@ -177,6 +194,17 @@ public class TransactionService {
         BigDecimal totalAmount = order != null ? order.getTotalAmount() : BigDecimal.ZERO;
         Integer itemCount = order != null && order.getOrderItems() != null ? order.getOrderItems().size() : 0;
 
+        List<com.kaabuydev.kaabuy.DTO.Transaction.TransactionItemResponse> items = null;
+        if (order != null && order.getOrderItems() != null) {
+            items = order.getOrderItems().stream()
+                    .map(item -> new com.kaabuydev.kaabuy.DTO.Transaction.TransactionItemResponse(
+                            item.getProduct().getProductName(),
+                            item.getQuantity(),
+                            item.getUnitPrice(),
+                            item.getSubtotal()))
+                    .collect(Collectors.toList());
+        }
+
         return new TransactionResponse(
                 transaction.getTransactionId(),
                 transaction.getTransactionDate(),
@@ -186,6 +214,7 @@ public class TransactionService {
                 transaction.getPaymentMethod(),
                 order != null ? order.getOrderId() : null,
                 transaction.getCustomer() != null ? transaction.getCustomer().getCustomerId() : null,
-                transaction.getCustomer() != null ? transaction.getCustomer().getCustomerName() : null);
+                transaction.getCustomer() != null ? transaction.getCustomer().getCustomerName() : null,
+                items);
     }
 }

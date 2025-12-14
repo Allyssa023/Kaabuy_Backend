@@ -25,9 +25,9 @@ public class DashboardService {
     private final TransactionRepository transactionRepository;
 
     public DashboardService(OrderRepository orderRepository,
-                           ProductRepository productRepository,
-                           CustomerRepository customerRepository,
-                           TransactionRepository transactionRepository) {
+            ProductRepository productRepository,
+            CustomerRepository customerRepository,
+            TransactionRepository transactionRepository) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.customerRepository = customerRepository;
@@ -148,7 +148,7 @@ public class DashboardService {
                     Map<String, Object> dataPoint = new HashMap<>();
                     dataPoint.put("label", "Week " + (4 - i));
                     dataPoint.put("fullLabel", weekStart.format(DateTimeFormatter.ofPattern("MMM dd")) +
-                                              " - " + weekEnd.format(DateTimeFormatter.ofPattern("MMM dd")));
+                            " - " + weekEnd.format(DateTimeFormatter.ofPattern("MMM dd")));
                     dataPoint.put("value", sales);
                     chartData.add(dataPoint);
                 }
@@ -201,25 +201,20 @@ public class DashboardService {
     }
 
     private BigDecimal calculateTotalUtang(List<Customer> customers) {
-        BigDecimal total = BigDecimal.ZERO;
-        for (Customer customer : customers) {
-            List<Transaction> transactions = transactionRepository
-                    .findByCustomer_CustomerIdOrderByTransactionDateDesc(customer.getCustomerId());
+        // Calculate global debt incurred (Sum of Order Totals for UTANG/CREDIT + Legacy
+        // Amounts)
+        BigDecimal globalDebt = transactionRepository.sumGlobalOrderTotalByPaymentMethods(
+                List.of("UTANG", "CREDIT"));
 
-            BigDecimal utang = transactions.stream()
-                    .filter(t -> "UTANG".equalsIgnoreCase(t.getPaymentMethod()) ||
-                                "CREDIT".equalsIgnoreCase(t.getPaymentMethod()))
-                    .map(Transaction::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Calculate global payments made (Sum of Amounts for PAYMENT)
+        BigDecimal globalPayments = transactionRepository.sumGlobalAmountByPaymentMethods(
+                List.of("PAYMENT"));
 
-            BigDecimal payments = transactions.stream()
-                    .filter(t -> "PAYMENT".equalsIgnoreCase(t.getPaymentMethod()))
-                    .map(Transaction::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Ensure non-null
+        globalDebt = globalDebt != null ? globalDebt : BigDecimal.ZERO;
+        globalPayments = globalPayments != null ? globalPayments : BigDecimal.ZERO;
 
-            total = total.add(utang.subtract(payments));
-        }
-        return total;
+        return globalDebt.subtract(globalPayments);
     }
 
     private List<DashboardStats.TopProduct> getTopSellingProducts(int limit) {

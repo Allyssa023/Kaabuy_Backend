@@ -22,10 +22,14 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
     private final TransactionRepository transactionRepository;
+    private final com.kaabuydev.kaabuy.Repositories.OrderRepository orderRepository;
 
-    public CustomerService(CustomerRepository customerRepository, TransactionRepository transactionRepository) {
+    public CustomerService(CustomerRepository customerRepository,
+            TransactionRepository transactionRepository,
+            com.kaabuydev.kaabuy.Repositories.OrderRepository orderRepository) {
         this.customerRepository = customerRepository;
         this.transactionRepository = transactionRepository;
+        this.orderRepository = orderRepository;
     }
 
     // Create a new customer (only when they have utang)
@@ -83,6 +87,7 @@ public class CustomerService {
         return customerRepository.findCustomersWithUtang()
                 .stream()
                 .map(this::mapToResponse)
+                .filter(c -> c.getTotalUtang().compareTo(BigDecimal.ZERO) > 0)
                 .collect(Collectors.toList());
     }
 
@@ -94,7 +99,7 @@ public class CustomerService {
     }
 
     // Record a payment (bayad) for a customer's utang
-    public Map<String, Object> recordPayment(Integer customerId, BigDecimal paymentAmount) {
+    public Map<String, Object> recordPayment(Integer customerId, BigDecimal paymentAmount, Integer orderId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
 
@@ -110,6 +115,13 @@ public class CustomerService {
         paymentTransaction.setCustomer(customer);
         paymentTransaction.setAmount(paymentAmount);
         paymentTransaction.setPaymentMethod("PAYMENT");
+
+        // Link to order if provided
+        if (orderId != null) {
+            com.kaabuydev.kaabuy.Models.Order order = orderRepository.findById(orderId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", orderId));
+            paymentTransaction.setOrder(order);
+        }
 
         transactionRepository.save(paymentTransaction);
 
@@ -159,13 +171,14 @@ public class CustomerService {
     }
 
     // Helper method to calculate total utang for a customer
-    // UTANG/CREDIT adds to balance, PAYMENT subtracts from balance
+    // UTANG/CREDIT adds to balance (use Order Total), PAYMENT subtracts from
+    // balance (use Amount Paid)
     private BigDecimal calculateTotalUtang(Customer customer) {
-        BigDecimal totalUtang = transactionRepository.sumAmountByCustomerAndPaymentMethods(
-                customer.getCustomerId(), List.of("UTANG", "CREDIT")); // Changed to UPPERCASE
+        BigDecimal totalUtang = transactionRepository.sumOrderTotalByCustomerAndPaymentMethods(
+                customer.getCustomerId(), List.of("UTANG", "CREDIT"));
 
         BigDecimal totalPayments = transactionRepository.sumAmountByCustomerAndPaymentMethods(
-                customer.getCustomerId(), List.of("PAYMENT")); // Changed to UPPERCASE
+                customer.getCustomerId(), List.of("PAYMENT"));
 
         // Ensure non-null values
         totalUtang = totalUtang != null ? totalUtang : BigDecimal.ZERO;

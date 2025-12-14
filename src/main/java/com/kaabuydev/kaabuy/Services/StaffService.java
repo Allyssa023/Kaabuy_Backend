@@ -1,6 +1,8 @@
 package com.kaabuydev.kaabuy.Services;
 
 import com.kaabuydev.kaabuy.DTO.Authentication.StaffResponse;
+import com.kaabuydev.kaabuy.DTO.Staff.PasswordChangeRequest;
+import com.kaabuydev.kaabuy.DTO.Staff.ProfileUpdateRequest;
 import com.kaabuydev.kaabuy.DTO.Staff.StaffRequest;
 import com.kaabuydev.kaabuy.Exceptions.ResourceNotFoundException;
 import com.kaabuydev.kaabuy.Models.Staff;
@@ -133,6 +135,43 @@ public class StaffService {
 
         staff.setActive(false);
         staffRepository.save(staff);
+    }
+
+    // Update profile (Self)
+    public StaffResponse updateProfile(Integer staffId, ProfileUpdateRequest request) {
+        Staff staff = staffRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff", "staffId", staffId));
+
+        staff.setFirstName(request.getFirstName());
+        staff.setLastName(request.getLastName());
+        staff.setEmail(request.getEmail());
+        if (request.getStoreName() != null) {
+            staff.setStoreName(request.getStoreName());
+        }
+
+        Staff updatedStaff = staffRepository.save(staff);
+        return mapToResponse(updatedStaff);
+    }
+
+    // Change password (Self)
+    public void changePassword(Integer staffId, PasswordChangeRequest request) {
+        Staff staff = staffRepository.findById(staffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff", "staffId", staffId));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), staff.getPassword())) {
+            throw new RuntimeException("Invalid old password");
+        }
+
+        staff.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        staff.setRequiresPasswordChange(false);
+        staffRepository.save(staff);
+    }
+
+    // Get ID by Username
+    public Integer getStaffIdByUsername(String username) {
+        return staffRepository.findByUsernameAndIsActiveTrue(username)
+                .map(Staff::getStaffId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff", "username", username));
     }
 
     // Helper method to map entity to response
