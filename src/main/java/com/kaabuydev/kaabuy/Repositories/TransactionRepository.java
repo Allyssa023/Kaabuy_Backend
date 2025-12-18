@@ -67,4 +67,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Intege
         // Global Sum of Debt Incurred
         @Query("SELECT COALESCE(SUM(CASE WHEN t.order IS NOT NULL THEN t.order.totalAmount ELSE t.amount END), 0) FROM Transaction t WHERE t.customer IS NOT NULL AND UPPER(t.paymentMethod) IN :paymentMethods")
         BigDecimal sumGlobalOrderTotalByPaymentMethods(@Param("paymentMethods") List<String> paymentMethods);
+
+        // Sum amount by order ID and payment method (for calculating paid amount of
+        // specific order)
+        @Query("SELECT COALESCE(SUM(t.amount), 0) FROM Transaction t WHERE t.order.orderId = :orderId AND UPPER(t.paymentMethod) IN :paymentMethods")
+        BigDecimal sumAmountByOrderAndPaymentMethods(@Param("orderId") Integer orderId,
+                        @Param("paymentMethods") List<String> paymentMethods);
 }

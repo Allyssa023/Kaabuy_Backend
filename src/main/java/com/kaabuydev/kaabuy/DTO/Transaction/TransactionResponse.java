@@ -21,13 +21,13 @@ public class TransactionResponse {
     }
 
     public TransactionResponse(Integer transactionId, LocalDateTime transactionDate,
-            BigDecimal amount, BigDecimal totalAmount, Integer itemCount,
+            BigDecimal amount, BigDecimal amountPaid, BigDecimal totalAmount, Integer itemCount,
             String paymentMethod, Integer orderId, Integer customerId,
             String customerName, java.util.List<TransactionItemResponse> items) {
         this.transactionId = transactionId;
         this.transactionDate = transactionDate;
         this.amount = amount;
-        this.amountPaid = amount;
+        this.amountPaid = amountPaid;
         this.totalAmount = totalAmount;
         this.itemCount = itemCount;
         this.paymentMethod = paymentMethod;

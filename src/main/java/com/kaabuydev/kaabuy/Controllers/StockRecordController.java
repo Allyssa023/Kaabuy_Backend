@@ -47,9 +47,15 @@ public class StockRecordController {
         return ResponseEntity.status(HttpStatus.CREATED).body(stockRecordService.createStockRecord(request));
     }
 
+    @PostMapping("/batch")
+    public ResponseEntity<List<StockRecordResponse>> createStockRecords(
+            @RequestBody List<StockRecordRequest> requests) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(stockRecordService.createStockRecords(requests));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<StockRecordResponse> updateStockRecord(@PathVariable Integer id,
-                                                                  @RequestBody StockRecordRequest request) {
+            @RequestBody StockRecordRequest request) {
         return ResponseEntity.ok(stockRecordService.updateStockRecord(id, request));
     }
 

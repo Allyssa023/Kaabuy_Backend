@@ -21,7 +21,7 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     // Find by date range
     @Query("SELECT o FROM Order o WHERE o.orderDate BETWEEN :startDate AND :endDate ORDER BY o.orderDate DESC")
     List<Order> findByDateRange(@Param("startDate") LocalDateTime startDate,
-                                @Param("endDate") LocalDateTime endDate);
+            @Param("endDate") LocalDateTime endDate);
 
     // Get all orders ordered by date descending
     List<Order> findAllByOrderByOrderDateDesc();
@@ -43,4 +43,7 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     // Find orders within date range for sales calculation
     @Query("SELECT o FROM Order o WHERE o.orderDate >= :startDate AND o.status = 'COMPLETED'")
     List<Order> findCompletedOrdersSince(@Param("startDate") LocalDateTime startDate);
+
+    // Count walk-in orders (no customer linked)
+    Long countByCustomerIsNull();
 }

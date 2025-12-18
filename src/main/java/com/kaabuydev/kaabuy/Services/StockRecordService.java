@@ -23,8 +23,8 @@ public class StockRecordService {
     private final SupplierRepository supplierRepository;
 
     public StockRecordService(StockRecordRepository stockRecordRepository,
-                              ProductRepository productRepository,
-                              SupplierRepository supplierRepository) {
+            ProductRepository productRepository,
+            SupplierRepository supplierRepository) {
         this.stockRecordRepository = stockRecordRepository;
         this.productRepository = productRepository;
         this.supplierRepository = supplierRepository;
@@ -60,12 +60,14 @@ public class StockRecordService {
     @Transactional
     public StockRecordResponse createStockRecord(StockRecordRequest request) {
         Product product = productRepository.findById(request.getProductId())
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
+                .orElseThrow(
+                        () -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
 
         Supplier supplier = null;
         if (request.getSupplierId() != null) {
             supplier = supplierRepository.findById(request.getSupplierId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Supplier not found with id: " + request.getSupplierId()));
         }
 
         StockRecord stockRecord = new StockRecord();
@@ -82,7 +84,8 @@ public class StockRecordService {
         // Update supplier statistics if this is a RECEIVED record with a supplier
         if (supplier != null && "RECEIVED".equalsIgnoreCase(request.getRecordType())) {
             supplier.setTotalOrders((supplier.getTotalOrders() != null ? supplier.getTotalOrders() : 0) + 1);
-            supplier.setLastOrderDate(request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
+            supplier.setLastOrderDate(
+                    request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
             supplierRepository.save(supplier);
         }
 
@@ -104,7 +107,8 @@ public class StockRecordService {
 
         // Revert old supplier statistics if it was a RECEIVED record
         if (oldSupplier != null && "RECEIVED".equalsIgnoreCase(oldRecordType)) {
-            oldSupplier.setTotalOrders(Math.max(0, (oldSupplier.getTotalOrders() != null ? oldSupplier.getTotalOrders() : 0) - 1));
+            oldSupplier.setTotalOrders(
+                    Math.max(0, (oldSupplier.getTotalOrders() != null ? oldSupplier.getTotalOrders() : 0) - 1));
             supplierRepository.save(oldSupplier);
         }
 
@@ -112,7 +116,8 @@ public class StockRecordService {
         if (!stockRecord.getProduct().getProductId().equals(request.getProductId())) {
             productRepository.save(product); // Save reverted stock
             product = productRepository.findById(request.getProductId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Product not found with id: " + request.getProductId()));
             stockRecord.setProduct(product);
         }
 
@@ -124,7 +129,8 @@ public class StockRecordService {
         if (newSupplierId != null) {
             if (!newSupplierId.equals(currentSupplierId)) {
                 newSupplier = supplierRepository.findById(newSupplierId)
-                        .orElseThrow(() -> new ResourceNotFoundException("Supplier not found with id: " + newSupplierId));
+                        .orElseThrow(
+                                () -> new ResourceNotFoundException("Supplier not found with id: " + newSupplierId));
                 stockRecord.setSupplier(newSupplier);
             } else {
                 newSupplier = oldSupplier;
@@ -144,7 +150,8 @@ public class StockRecordService {
         // Update new supplier statistics if this is a RECEIVED record
         if (newSupplier != null && "RECEIVED".equalsIgnoreCase(request.getRecordType())) {
             newSupplier.setTotalOrders((newSupplier.getTotalOrders() != null ? newSupplier.getTotalOrders() : 0) + 1);
-            newSupplier.setLastOrderDate(request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
+            newSupplier.setLastOrderDate(
+                    request.getDeliveryDate() != null ? request.getDeliveryDate() : java.time.LocalDateTime.now());
             supplierRepository.save(newSupplier);
         }
 
@@ -166,7 +173,8 @@ public class StockRecordService {
 
         // Decrement supplier statistics if it was a RECEIVED record
         if (supplier != null && "RECEIVED".equalsIgnoreCase(stockRecord.getRecordType())) {
-            supplier.setTotalOrders(Math.max(0, (supplier.getTotalOrders() != null ? supplier.getTotalOrders() : 0) - 1));
+            supplier.setTotalOrders(
+                    Math.max(0, (supplier.getTotalOrders() != null ? supplier.getTotalOrders() : 0) - 1));
             supplierRepository.save(supplier);
         }
 
@@ -186,7 +194,8 @@ public class StockRecordService {
             case "OUT":
                 int newStock = currentStock - quantity;
                 if (newStock < 0) {
-                    throw new IllegalArgumentException("Insufficient stock. Current stock: " + currentStock + ", requested: " + quantity);
+                    throw new IllegalArgumentException(
+                            "Insufficient stock. Current stock: " + currentStock + ", requested: " + quantity);
                 }
                 product.setCurrentStock(newStock);
                 break;
@@ -230,7 +239,13 @@ public class StockRecordService {
                 stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierId() : null,
                 stockRecord.getSupplier() != null ? stockRecord.getSupplier().getSupplierName() : null,
                 stockRecord.getProduct().getProductId(),
-                stockRecord.getProduct().getProductName()
-        );
+                stockRecord.getProduct().getProductName());
+    }
+
+    @Transactional
+    public List<StockRecordResponse> createStockRecords(List<StockRecordRequest> requests) {
+        return requests.stream()
+                .map(this::createStockRecord)
+                .collect(Collectors.toList());
     }
 }

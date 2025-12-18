@@ -194,6 +194,17 @@ public class TransactionService {
         BigDecimal totalAmount = order != null ? order.getTotalAmount() : BigDecimal.ZERO;
         Integer itemCount = order != null && order.getOrderItems() != null ? order.getOrderItems().size() : 0;
 
+        // Calculate Amount Paid
+        BigDecimal amountPaid = transaction.getAmount();
+        // If it's a debt record (Utang/Credit) linked to an order, calculate how much
+        // has been paid
+        if (order != null && ("UTANG".equalsIgnoreCase(transaction.getPaymentMethod()) ||
+                "CREDIT".equalsIgnoreCase(transaction.getPaymentMethod()))) {
+            BigDecimal paid = transactionRepository.sumAmountByOrderAndPaymentMethods(
+                    order.getOrderId(), List.of("PAYMENT"));
+            amountPaid = paid != null ? paid : BigDecimal.ZERO;
+        }
+
         List<com.kaabuydev.kaabuy.DTO.Transaction.TransactionItemResponse> items = null;
         if (order != null && order.getOrderItems() != null) {
             items = order.getOrderItems().stream()
@@ -209,6 +220,7 @@ public class TransactionService {
                 transaction.getTransactionId(),
                 transaction.getTransactionDate(),
                 transaction.getAmount(),
+                amountPaid, // Pass the calculated amount paid
                 totalAmount,
                 itemCount,
                 transaction.getPaymentMethod(),

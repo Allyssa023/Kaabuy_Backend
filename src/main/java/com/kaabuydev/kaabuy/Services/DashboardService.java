@@ -56,7 +56,11 @@ public class DashboardService {
         stats.setOutOfStockProducts(productRepository.countOutOfStock());
 
         // Customer Summary
-        stats.setTotalCustomers(customerRepository.count());
+        long registeredCustomers = customerRepository.count();
+        long walkInCustomers = orderRepository.countByCustomerIsNull();
+        stats.setTotalCustomers(registeredCustomers + walkInCustomers);
+        stats.setRegisteredCustomers(registeredCustomers);
+        stats.setWalkInCustomers(walkInCustomers);
         List<Customer> customersWithUtang = customerRepository.findCustomersWithUtang();
         stats.setCustomersWithUtang((long) customersWithUtang.size());
         stats.setTotalUtang(calculateTotalUtang(customersWithUtang));

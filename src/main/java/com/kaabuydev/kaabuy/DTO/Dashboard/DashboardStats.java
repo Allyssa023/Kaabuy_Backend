@@ -24,6 +24,8 @@ public class DashboardStats {
 
     // Customer Summary
     private Long totalCustomers;
+    private Long registeredCustomers;
+    private Long walkInCustomers;
     private Long customersWithUtang;
     private BigDecimal totalUtang;
 
@@ -33,7 +35,8 @@ public class DashboardStats {
     // Recent Transactions
     private List<RecentTransaction> recentTransactions;
 
-    public DashboardStats() {}
+    public DashboardStats() {
+    }
 
     // Inner class for top products
     public static class TopProduct {
@@ -42,7 +45,8 @@ public class DashboardStats {
         private Long quantitySold;
         private BigDecimal totalRevenue;
 
-        public TopProduct() {}
+        public TopProduct() {
+        }
 
         public TopProduct(Integer productId, String productName, Long quantitySold, BigDecimal totalRevenue) {
             this.productId = productId;
@@ -51,14 +55,37 @@ public class DashboardStats {
             this.totalRevenue = totalRevenue;
         }
 
-        public Integer getProductId() { return productId; }
-        public void setProductId(Integer productId) { this.productId = productId; }
-        public String getProductName() { return productName; }
-        public void setProductName(String productName) { this.productName = productName; }
-        public Long getQuantitySold() { return quantitySold; }
-        public void setQuantitySold(Long quantitySold) { this.quantitySold = quantitySold; }
-        public BigDecimal getTotalRevenue() { return totalRevenue; }
-        public void setTotalRevenue(BigDecimal totalRevenue) { this.totalRevenue = totalRevenue; }
+        public Integer getProductId() {
+            return productId;
+        }
+
+        public void setProductId(Integer productId) {
+            this.productId = productId;
+        }
+
+        public String getProductName() {
+            return productName;
+        }
+
+        public void setProductName(String productName) {
+            this.productName = productName;
+        }
+
+        public Long getQuantitySold() {
+            return quantitySold;
+        }
+
+        public void setQuantitySold(Long quantitySold) {
+            this.quantitySold = quantitySold;
+        }
+
+        public BigDecimal getTotalRevenue() {
+            return totalRevenue;
+        }
+
+        public void setTotalRevenue(BigDecimal totalRevenue) {
+            this.totalRevenue = totalRevenue;
+        }
     }
 
     // Inner class for recent transactions
@@ -69,10 +96,11 @@ public class DashboardStats {
         private String customerName;
         private String transactionDate;
 
-        public RecentTransaction() {}
+        public RecentTransaction() {
+        }
 
         public RecentTransaction(Integer transactionId, BigDecimal amount, String paymentMethod,
-                                String customerName, String transactionDate) {
+                String customerName, String transactionDate) {
             this.transactionId = transactionId;
             this.amount = amount;
             this.paymentMethod = paymentMethod;
@@ -80,64 +108,189 @@ public class DashboardStats {
             this.transactionDate = transactionDate;
         }
 
-        public Integer getTransactionId() { return transactionId; }
-        public void setTransactionId(Integer transactionId) { this.transactionId = transactionId; }
-        public BigDecimal getAmount() { return amount; }
-        public void setAmount(BigDecimal amount) { this.amount = amount; }
-        public String getPaymentMethod() { return paymentMethod; }
-        public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
-        public String getCustomerName() { return customerName; }
-        public void setCustomerName(String customerName) { this.customerName = customerName; }
-        public String getTransactionDate() { return transactionDate; }
-        public void setTransactionDate(String transactionDate) { this.transactionDate = transactionDate; }
+        public Integer getTransactionId() {
+            return transactionId;
+        }
+
+        public void setTransactionId(Integer transactionId) {
+            this.transactionId = transactionId;
+        }
+
+        public BigDecimal getAmount() {
+            return amount;
+        }
+
+        public void setAmount(BigDecimal amount) {
+            this.amount = amount;
+        }
+
+        public String getPaymentMethod() {
+            return paymentMethod;
+        }
+
+        public void setPaymentMethod(String paymentMethod) {
+            this.paymentMethod = paymentMethod;
+        }
+
+        public String getCustomerName() {
+            return customerName;
+        }
+
+        public void setCustomerName(String customerName) {
+            this.customerName = customerName;
+        }
+
+        public String getTransactionDate() {
+            return transactionDate;
+        }
+
+        public void setTransactionDate(String transactionDate) {
+            this.transactionDate = transactionDate;
+        }
     }
 
     // Getters and Setters
-    public BigDecimal getTodaySales() { return todaySales; }
-    public void setTodaySales(BigDecimal todaySales) { this.todaySales = todaySales; }
+    public BigDecimal getTodaySales() {
+        return todaySales;
+    }
 
-    public BigDecimal getWeekSales() { return weekSales; }
-    public void setWeekSales(BigDecimal weekSales) { this.weekSales = weekSales; }
+    public void setTodaySales(BigDecimal todaySales) {
+        this.todaySales = todaySales;
+    }
 
-    public BigDecimal getMonthSales() { return monthSales; }
-    public void setMonthSales(BigDecimal monthSales) { this.monthSales = monthSales; }
+    public BigDecimal getWeekSales() {
+        return weekSales;
+    }
 
-    public BigDecimal getTotalSales() { return totalSales; }
-    public void setTotalSales(BigDecimal totalSales) { this.totalSales = totalSales; }
+    public void setWeekSales(BigDecimal weekSales) {
+        this.weekSales = weekSales;
+    }
 
-    public Long getTodayOrders() { return todayOrders; }
-    public void setTodayOrders(Long todayOrders) { this.todayOrders = todayOrders; }
+    public BigDecimal getMonthSales() {
+        return monthSales;
+    }
 
-    public Long getTotalOrders() { return totalOrders; }
-    public void setTotalOrders(Long totalOrders) { this.totalOrders = totalOrders; }
+    public void setMonthSales(BigDecimal monthSales) {
+        this.monthSales = monthSales;
+    }
 
-    public Long getCompletedOrders() { return completedOrders; }
-    public void setCompletedOrders(Long completedOrders) { this.completedOrders = completedOrders; }
+    public BigDecimal getTotalSales() {
+        return totalSales;
+    }
 
-    public Long getCancelledOrders() { return cancelledOrders; }
-    public void setCancelledOrders(Long cancelledOrders) { this.cancelledOrders = cancelledOrders; }
+    public void setTotalSales(BigDecimal totalSales) {
+        this.totalSales = totalSales;
+    }
 
-    public Long getTotalProducts() { return totalProducts; }
-    public void setTotalProducts(Long totalProducts) { this.totalProducts = totalProducts; }
+    public Long getTodayOrders() {
+        return todayOrders;
+    }
 
-    public Long getLowStockProducts() { return lowStockProducts; }
-    public void setLowStockProducts(Long lowStockProducts) { this.lowStockProducts = lowStockProducts; }
+    public void setTodayOrders(Long todayOrders) {
+        this.todayOrders = todayOrders;
+    }
 
-    public Long getOutOfStockProducts() { return outOfStockProducts; }
-    public void setOutOfStockProducts(Long outOfStockProducts) { this.outOfStockProducts = outOfStockProducts; }
+    public Long getTotalOrders() {
+        return totalOrders;
+    }
 
-    public Long getTotalCustomers() { return totalCustomers; }
-    public void setTotalCustomers(Long totalCustomers) { this.totalCustomers = totalCustomers; }
+    public void setTotalOrders(Long totalOrders) {
+        this.totalOrders = totalOrders;
+    }
 
-    public Long getCustomersWithUtang() { return customersWithUtang; }
-    public void setCustomersWithUtang(Long customersWithUtang) { this.customersWithUtang = customersWithUtang; }
+    public Long getCompletedOrders() {
+        return completedOrders;
+    }
 
-    public BigDecimal getTotalUtang() { return totalUtang; }
-    public void setTotalUtang(BigDecimal totalUtang) { this.totalUtang = totalUtang; }
+    public void setCompletedOrders(Long completedOrders) {
+        this.completedOrders = completedOrders;
+    }
 
-    public List<TopProduct> getTopProducts() { return topProducts; }
-    public void setTopProducts(List<TopProduct> topProducts) { this.topProducts = topProducts; }
+    public Long getCancelledOrders() {
+        return cancelledOrders;
+    }
 
-    public List<RecentTransaction> getRecentTransactions() { return recentTransactions; }
-    public void setRecentTransactions(List<RecentTransaction> recentTransactions) { this.recentTransactions = recentTransactions; }
+    public void setCancelledOrders(Long cancelledOrders) {
+        this.cancelledOrders = cancelledOrders;
+    }
+
+    public Long getTotalProducts() {
+        return totalProducts;
+    }
+
+    public void setTotalProducts(Long totalProducts) {
+        this.totalProducts = totalProducts;
+    }
+
+    public Long getLowStockProducts() {
+        return lowStockProducts;
+    }
+
+    public void setLowStockProducts(Long lowStockProducts) {
+        this.lowStockProducts = lowStockProducts;
+    }
+
+    public Long getOutOfStockProducts() {
+        return outOfStockProducts;
+    }
+
+    public void setOutOfStockProducts(Long outOfStockProducts) {
+        this.outOfStockProducts = outOfStockProducts;
+    }
+
+    public Long getTotalCustomers() {
+        return totalCustomers;
+    }
+
+    public void setTotalCustomers(Long totalCustomers) {
+        this.totalCustomers = totalCustomers;
+    }
+
+    public Long getRegisteredCustomers() {
+        return registeredCustomers;
+    }
+
+    public void setRegisteredCustomers(Long registeredCustomers) {
+        this.registeredCustomers = registeredCustomers;
+    }
+
+    public Long getWalkInCustomers() {
+        return walkInCustomers;
+    }
+
+    public void setWalkInCustomers(Long walkInCustomers) {
+        this.walkInCustomers = walkInCustomers;
+    }
+
+    public Long getCustomersWithUtang() {
+        return customersWithUtang;
+    }
+
+    public void setCustomersWithUtang(Long customersWithUtang) {
+        this.customersWithUtang = customersWithUtang;
+    }
+
+    public BigDecimal getTotalUtang() {
+        return totalUtang;
+    }
+
+    public void setTotalUtang(BigDecimal totalUtang) {
+        this.totalUtang = totalUtang;
+    }
+
+    public List<TopProduct> getTopProducts() {
+        return topProducts;
+    }
+
+    public void setTopProducts(List<TopProduct> topProducts) {
+        this.topProducts = topProducts;
+    }
+
+    public List<RecentTransaction> getRecentTransactions() {
+        return recentTransactions;
+    }
+
+    public void setRecentTransactions(List<RecentTransaction> recentTransactions) {
+        this.recentTransactions = recentTransactions;
+    }
 }

@@ -199,6 +199,7 @@ public class ProductService {
         product.setBasePrice(request.getBasePrice());
         product.setListPrice(request.getListPrice());
         product.setImageUrl(request.getImageUrl());
+        product.setUnit(request.getUnit());
 
         // Only update stock values if provided in request (preserves existing values
         // during updates)
