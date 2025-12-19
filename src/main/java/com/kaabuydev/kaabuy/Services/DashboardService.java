@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -23,55 +24,70 @@ public class DashboardService {
     private final ProductRepository productRepository;
     private final CustomerRepository customerRepository;
     private final TransactionRepository transactionRepository;
+    private final SupplierRepository supplierRepository;
 
     public DashboardService(OrderRepository orderRepository,
             ProductRepository productRepository,
             CustomerRepository customerRepository,
-            TransactionRepository transactionRepository) {
+            TransactionRepository transactionRepository,
+            SupplierRepository supplierRepository) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.customerRepository = customerRepository;
         this.transactionRepository = transactionRepository;
+        this.supplierRepository = supplierRepository;
     }
 
-    // Get complete dashboard statistics
-    public DashboardStats getDashboardStats() {
+    // Get complete dashboard statistics for a specific date
+    public DashboardStats getDashboardStats(LocalDate date) {
         DashboardStats stats = new DashboardStats();
 
-        // Sales Summary
-        stats.setTodaySales(calculateSalesSince(LocalDateTime.now().toLocalDate().atStartOfDay()));
-        stats.setWeekSales(calculateSalesSince(LocalDateTime.now().minusDays(7)));
-        stats.setMonthSales(calculateSalesSince(LocalDateTime.now().minusDays(30)));
+        LocalDateTime startOfDay = date.atStartOfDay();
+        LocalDateTime endOfDay = date.plusDays(1).atStartOfDay();
+
+        // Sales Summary for the selected date
+        stats.setTodaySales(calculateSalesBetween(startOfDay, endOfDay));
+        stats.setWeekSales(calculateSalesSince(date.minusDays(6).atStartOfDay()));
+        stats.setMonthSales(calculateSalesSince(date.minusDays(29).atStartOfDay()));
         stats.setTotalSales(calculateTotalSales());
 
-        // Order Counts
-        stats.setTodayOrders(orderRepository.countTodayOrders());
+        // Products Sold count for the selected date (sum of all item quantities)
+        stats.setTodayOrders(countProductsSoldBetween(startOfDay, endOfDay));
         stats.setTotalOrders(orderRepository.count());
         stats.setCompletedOrders(orderRepository.countByStatus("COMPLETED"));
         stats.setCancelledOrders(orderRepository.countByStatus("CANCELLED"));
 
-        // Inventory Summary
+        // Inventory Summary (always current, not date-specific)
         stats.setTotalProducts(productRepository.count());
         stats.setLowStockProducts(productRepository.countLowStock());
         stats.setOutOfStockProducts(productRepository.countOutOfStock());
+        stats.setTotalSuppliers(supplierRepository.count());
 
-        // Customer Summary
-        long registeredCustomers = customerRepository.count();
-        long walkInCustomers = orderRepository.countByCustomerIsNull();
-        stats.setTotalCustomers(registeredCustomers + walkInCustomers);
-        stats.setRegisteredCustomers(registeredCustomers);
-        stats.setWalkInCustomers(walkInCustomers);
+        // Customer Summary for the selected date
+        // Daily customers = unique customers + walk-in orders on that date
+        long dailyRegisteredCustomers = countRegisteredCustomerOrdersBetween(startOfDay, endOfDay);
+        long dailyWalkInCustomers = countWalkInOrdersBetween(startOfDay, endOfDay);
+        stats.setTotalCustomers(dailyRegisteredCustomers + dailyWalkInCustomers);
+        stats.setRegisteredCustomers(dailyRegisteredCustomers);
+        stats.setWalkInCustomers(dailyWalkInCustomers);
+
+        // Utang summary (always current)
         List<Customer> customersWithUtang = customerRepository.findCustomersWithUtang();
         stats.setCustomersWithUtang((long) customersWithUtang.size());
         stats.setTotalUtang(calculateTotalUtang(customersWithUtang));
 
-        // Top Selling Products (top 5)
+        // Top Selling Products (top 5, always all-time for now)
         stats.setTopProducts(getTopSellingProducts(5));
 
         // Recent Transactions (last 10)
         stats.setRecentTransactions(getRecentTransactions(10));
 
         return stats;
+    }
+
+    // Backward compatible: default to today
+    public DashboardStats getDashboardStats() {
+        return getDashboardStats(LocalDate.now());
     }
 
     // Get sales summary only
@@ -195,6 +211,33 @@ public class DashboardService {
                 .filter(order -> order.getOrderDate().isBefore(end))
                 .map(Order::getTotalAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private long countProductsSoldBetween(LocalDateTime start, LocalDateTime end) {
+        List<Order> orders = orderRepository.findCompletedOrdersSince(start);
+        return orders.stream()
+                .filter(order -> order.getOrderDate().isBefore(end))
+                .flatMap(order -> order.getOrderItems() != null ? order.getOrderItems().stream()
+                        : java.util.stream.Stream.empty())
+                .count();
+    }
+
+    private long countRegisteredCustomerOrdersBetween(LocalDateTime start, LocalDateTime end) {
+        List<Order> orders = orderRepository.findCompletedOrdersSince(start);
+        return orders.stream()
+                .filter(order -> order.getOrderDate().isBefore(end))
+                .filter(order -> order.getCustomer() != null)
+                .map(order -> order.getCustomer().getCustomerId())
+                .distinct()
+                .count();
+    }
+
+    private long countWalkInOrdersBetween(LocalDateTime start, LocalDateTime end) {
+        List<Order> orders = orderRepository.findCompletedOrdersSince(start);
+        return orders.stream()
+                .filter(order -> order.getOrderDate().isBefore(end))
+                .filter(order -> order.getCustomer() == null)
+                .count();
     }
 
     private BigDecimal calculateTotalSales() {

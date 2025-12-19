@@ -81,6 +81,8 @@ public class CustomerController {
             return ResponseEntity.ok(response);
         } catch (ResourceNotFoundException e) {
             return buildErrorResponse(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (RuntimeException e) {
+            return buildErrorResponse(e.getMessage(), HttpStatus.BAD_REQUEST);
         }
     }
 

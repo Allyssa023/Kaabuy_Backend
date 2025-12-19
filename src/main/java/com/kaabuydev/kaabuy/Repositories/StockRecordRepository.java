@@ -16,4 +16,7 @@ public interface StockRecordRepository extends JpaRepository<StockRecord, Intege
     List<StockRecord> findByRecordType(String recordType);
 
     List<StockRecord> findAllByOrderByDeliveryDateDescRecordIdDesc();
+
+    org.springframework.data.domain.Page<StockRecord> findAllByOrderByDeliveryDateDescRecordIdDesc(
+            org.springframework.data.domain.Pageable pageable);
 }

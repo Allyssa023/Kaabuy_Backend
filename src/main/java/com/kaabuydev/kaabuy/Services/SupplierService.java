@@ -39,10 +39,11 @@ public class SupplierService {
         return mapToResponse(savedSupplier);
     }
 
-    // Get all suppliers
+    // Get all suppliers (Newest First)
     public List<SupplierResponse> getAllSuppliers() {
         return supplierRepository.findAll()
                 .stream()
+                .sorted((s1, s2) -> s2.getSupplierId().compareTo(s1.getSupplierId())) // Sort by ID desc
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }

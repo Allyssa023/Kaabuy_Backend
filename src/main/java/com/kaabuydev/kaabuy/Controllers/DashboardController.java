@@ -5,6 +5,7 @@ import com.kaabuydev.kaabuy.Services.DashboardService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -19,10 +20,12 @@ public class DashboardController {
         this.dashboardService = dashboardService;
     }
 
-    // Get complete dashboard statistics
+    // Get complete dashboard statistics (optionally for a specific date)
     @GetMapping
-    public ResponseEntity<DashboardStats> getDashboardStats() {
-        DashboardStats stats = dashboardService.getDashboardStats();
+    public ResponseEntity<DashboardStats> getDashboardStats(
+            @RequestParam(required = false) String date) {
+        LocalDate targetDate = date != null ? LocalDate.parse(date) : LocalDate.now();
+        DashboardStats stats = dashboardService.getDashboardStats(targetDate);
         return ResponseEntity.ok(stats);
     }
 

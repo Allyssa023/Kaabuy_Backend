@@ -21,6 +21,7 @@ public class DashboardStats {
     private Long totalProducts;
     private Long lowStockProducts;
     private Long outOfStockProducts;
+    private Long totalSuppliers;
 
     // Customer Summary
     private Long totalCustomers;
@@ -236,6 +237,14 @@ public class DashboardStats {
 
     public void setOutOfStockProducts(Long outOfStockProducts) {
         this.outOfStockProducts = outOfStockProducts;
+    }
+
+    public Long getTotalSuppliers() {
+        return totalSuppliers;
+    }
+
+    public void setTotalSuppliers(Long totalSuppliers) {
+        this.totalSuppliers = totalSuppliers;
     }
 
     public Long getTotalCustomers() {

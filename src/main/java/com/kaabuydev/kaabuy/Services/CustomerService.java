@@ -41,10 +41,11 @@ public class CustomerService {
         return mapToResponse(savedCustomer);
     }
 
-    // Get all customers
+    // Get all active customers sorted by newest first
     public List<CustomerResponse> getAllCustomers() {
-        return customerRepository.findAll()
+        return customerRepository.findByIsDeletedFalse()
                 .stream()
+                .sorted((c1, c2) -> c2.getCustomerId().compareTo(c1.getCustomerId())) // Sort by ID desc
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
@@ -67,16 +68,24 @@ public class CustomerService {
         return mapToResponse(updatedCustomer);
     }
 
-    // Delete customer
+    // Soft delete customer (only if no outstanding credit)
     public void deleteCustomer(Integer customerId) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Customer", "customerId", customerId));
-        customerRepository.delete(customer);
+
+        // Check if customer has outstanding credit
+        BigDecimal utang = calculateTotalUtang(customer);
+        if (utang.compareTo(BigDecimal.ZERO) > 0) {
+            throw new RuntimeException("Cannot delete customer with outstanding credit balance of ₱" + utang);
+        }
+
+        customer.setIsDeleted(true);
+        customerRepository.save(customer);
     }
 
-    // Search customers by name
+    // Search active customers by name
     public List<CustomerResponse> searchByName(String keyword) {
-        return customerRepository.findByCustomerNameContainingIgnoreCase(keyword)
+        return customerRepository.findByCustomerNameContainingIgnoreCaseAndIsDeletedFalse(keyword)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());

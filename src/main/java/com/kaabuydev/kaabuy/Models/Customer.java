@@ -27,6 +27,9 @@ public class Customer {
     @Column
     private LocalDateTime createdAt;
 
+    @Column(columnDefinition = "BOOLEAN DEFAULT FALSE")
+    private Boolean isDeleted = false;
+
     @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
     private List<Transaction> transactions;
 
@@ -40,10 +43,11 @@ public class Customer {
         }
     }
 
-    public Customer() {}
+    public Customer() {
+    }
 
     public Customer(Integer customerId, String customerName, String contactNumber,
-                   String email, String address) {
+            String email, String address) {
         this.customerId = customerId;
         this.customerName = customerName;
         this.contactNumber = contactNumber;
@@ -97,6 +101,14 @@ public class Customer {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public Boolean getIsDeleted() {
+        return isDeleted;
+    }
+
+    public void setIsDeleted(Boolean isDeleted) {
+        this.isDeleted = isDeleted;
     }
 
     public List<Transaction> getTransactions() {

@@ -14,6 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class StockRecordService {
@@ -30,11 +33,10 @@ public class StockRecordService {
         this.supplierRepository = supplierRepository;
     }
 
-    public List<StockRecordResponse> getAllStockRecords() {
-        return stockRecordRepository.findAllByOrderByDeliveryDateDescRecordIdDesc()
-                .stream()
-                .map(this::mapToResponse)
-                .collect(Collectors.toList());
+    public Page<StockRecordResponse> getAllStockRecords(int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return stockRecordRepository.findAllByOrderByDeliveryDateDescRecordIdDesc(pageable)
+                .map(this::mapToResponse);
     }
 
     public StockRecordResponse getStockRecordById(Integer id) {

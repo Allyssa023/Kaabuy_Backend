@@ -27,7 +27,6 @@ public class EmailService {
 
         try {
             emailSender.send(message);
-            System.out.println("Email sent successfully to " + to);
         } catch (Exception e) {
             // Log credentials to console if email fails (for development/testing)
             System.err.println("Failed to send email to " + to + ": " + e.getMessage());
